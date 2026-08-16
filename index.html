@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>平面設計需求單</title>
+<style>
+  :root{
+    --ink:#141821;
+    --ink-soft:#5a606d;
+    --ink-faint:#9aa0ac;
+    --paper:#f4f2ee;
+    --card:#ffffff;
+    --line:#e5e1d8;
+    --line-soft:#eeebe4;
+    --accent:#d6452f;
+    --accent-soft:#fbe6e0;
+    --dark:#141821;
+    --ok:#0f6b58;
+    --ok-soft:#e2f0eb;
+    --radius:14px;
+    --shadow:0 4px 24px rgba(20,24,33,.07);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--paper);color:var(--ink);
+    -webkit-font-smoothing:antialiased;line-height:1.6;
+    overflow:hidden;
+  }
+  .app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:var(--paper);position:relative}
+
+  /* ---------- header ---------- */
+  header{padding:16px 20px 12px;flex-shrink:0}
+  .brand{font-size:19px;font-weight:900;letter-spacing:-.01em}
+  .brand .hl{color:var(--accent)}
+  .brand small{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-top:2px;letter-spacing:0}
+  .progress{display:flex;gap:5px;margin-top:14px}
+  .progress i{height:4px;flex:1;background:var(--line);border-radius:100px;transition:background .35s}
+  .progress i.done{background:var(--dark)}
+  .progress i.cur{background:var(--accent)}
+
+  /* ---------- scroll body ---------- */
+  .screen{flex:1;overflow-y:auto;padding:8px 20px 20px;-webkit-overflow-scrolling:touch}
+  .step{display:none;animation:fade .35s ease}
+  .step.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .q-no{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--accent);margin-bottom:8px}
+  h1{font-size:24px;font-weight:900;line-height:1.28;letter-spacing:-.01em;margin-bottom:6px}
+  .hint{font-size:14px;color:var(--ink-soft);margin-bottom:20px}
+
+  /* ---------- option grid ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid.one{grid-template-columns:1fr}
+  .opt{
+    background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+    padding:15px 14px;font-size:15px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    transition:border-color .15s,background .15s,transform .08s;
+    min-height:54px;text-align:left;
+  }
+  .opt:active{transform:scale(.98)}
+  .opt.sel{border-color:var(--dark);background:var(--dark);color:#fff}
+  .opt .chk{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-soft);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    background:var(--paper);
+  }
+  .opt.sel .chk{background:#fff;border-color:#fff}
+  .opt.sel .chk::after{content:"✓";color:var(--dark);font-size:13px;font-weight:900}
+
+  /* ---------- adjective chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .chip{
+    background:var(--card);border:1.5px solid var(--line);border-radius:100px;
+    padding:9px 15px;font-size:14px;font-weight:700;cursor:pointer;transition:.15s;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  textarea,input[type=text]{
+    width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+    padding:14px;font-size:15px;font-family:inherit;color:var(--ink);resize:none;line-height:1.6;
+  }
+  textarea:focus,input:focus{outline:none;border-color:var(--dark)}
+  textarea::placeholder,input::placeholder{color:var(--ink-faint)}
+
+  .label{font-size:14px;font-weight:800;margin:20px 0 8px}
+  .label .req{color:var(--accent);margin-left:3px}
+  .sublabel{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;font-weight:500}
+
+  /* ---------- keyword / pinterest block ---------- */
+  .kw-box{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-top:6px}
+  .kw-box .kw-title{font-size:13px;font-weight:800;color:var(--ink-soft);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+  .kw-zh{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+  .kw-zh.empty-hint{color:var(--ink-faint);font-size:13.5px;font-weight:500;display:block}
+  .kw-zh .zh{background:var(--dark);color:#fff;border-radius:8px;padding:6px 10px 6px 12px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+  .kw-zh .zh .zx{color:rgba(255,255,255,.55);font-weight:800;cursor:pointer;font-size:14px;line-height:1}
+  .kw-zh .zh .zx:active{color:#fff}
+  .kw-en-label{font-size:11px;font-weight:700;color:var(--ink-faint);letter-spacing:.02em;margin-bottom:6px}
+  .kw-en{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .kw-en .en-tag{background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:7px 9px 7px 11px;font-size:13.5px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+  .kw-en .en-tag .ex{color:var(--ink-faint);font-weight:800;cursor:pointer;font-size:14px;line-height:1}
+  .kw-en .en-tag .ex:active{color:var(--accent)}
+  .kw-en .en-whole{width:100%;letter-spacing:.01em}
+  .btn-pin{
+    width:100%;background:var(--accent);color:#fff;border:none;border-radius:11px;
+    padding:14px;font-size:15px;font-weight:800;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;gap:8px;font-family:inherit;
+  }
+  .btn-pin:active{transform:scale(.98)}
+  .copied-tag{font-size:12.5px;color:var(--ok);font-weight:700;text-align:center;margin-top:8px;height:16px;transition:.2s;opacity:0}
+  .copied-tag.show{opacity:1}
+
+  /* ---------- paste refs ---------- */
+  .paste-guide{
+    background:#fff;border:2px solid var(--accent);border-radius:12px;
+    padding:0;margin:16px 0 12px;overflow:hidden;
+    box-shadow:0 3px 14px rgba(214,69,47,.14);
+  }
+  .paste-guide .pg-head{
+    background:var(--accent);color:#fff;padding:10px 15px;
+    font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:7px;
+  }
+  .paste-guide .pg-body{padding:13px 15px;font-size:14px;color:#7a2818;font-weight:600;line-height:1.7}
+  .paste-guide .pg-body b{font-weight:800;color:var(--accent);background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+  .paste-guide .pg-step{display:flex;gap:9px;align-items:flex-start;margin:7px 0}
+  .paste-guide .pg-step .num{
+    background:var(--accent);color:#fff;width:20px;height:20px;border-radius:50%;
+    font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+  }
+  .ref-input-row{display:flex;gap:8px;margin-bottom:10px}
+  .ref-input-row input{flex:1}
+  .ref-add{
+    background:var(--dark);color:#fff;border:none;border-radius:11px;padding:0 18px;
+    font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;flex-shrink:0;
+  }
+  .ref-add:active{transform:scale(.96)}
+  .ref-list{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .ref-item{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    display:flex;align-items:center;gap:11px;animation:fade .3s;
+  }
+  .ref-thumb{width:44px;height:44px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#c25b3f,#e8a06b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+  .ref-url{flex:1;font-size:12.5px;color:var(--ink-soft);word-break:break-all;line-height:1.4;max-height:34px;overflow:hidden}
+  .ref-del{color:var(--ink-faint);font-size:20px;cursor:pointer;padding:4px;flex-shrink:0}
+  .ref-count{font-size:12.5px;color:var(--ink-soft);text-align:center;margin-top:10px;font-weight:600}
+
+  .skip-link{text-align:center;margin-top:16px}
+  .skip-link a{color:var(--ink-soft);font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer}
+
+  /* time warning */
+  .warn{
+    background:var(--accent-soft);border-radius:11px;padding:13px 15px;margin-top:14px;
+    font-size:13.5px;color:#8f2e1e;font-weight:600;line-height:1.55;display:none;
+  }
+  .warn.show{display:block;animation:fade .3s}
+  .custom-timing{display:none;margin-top:10px}
+  .custom-timing.show{display:block;animation:fade .3s}
+
+  /* two col row */
+  .field-row{display:flex;gap:12px}
+  .field-row > div{flex:1}
+
+  select{
+    width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;
+    padding:14px;font-size:15px;font-family:inherit;color:var(--ink);
+    -webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a606d' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;
+  }
+  select.empty{color:var(--ink-faint)}
+
+  .extra-checks{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .echk{display:flex;align-items:center;gap:11px;font-size:14.5px;font-weight:700;cursor:pointer}
+  .echk .box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .echk.on .box{background:var(--dark);border-color:var(--dark)}
+  .echk.on .box::after{content:"✓";color:#fff;font-size:13px;font-weight:900}
+
+  /* ---------- footer nav ---------- */
+  .nav{flex-shrink:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line-soft);display:flex;gap:10px;align-items:center}
+  .btn-back{background:none;border:none;color:var(--ink-soft);font-size:15px;font-weight:700;cursor:pointer;padding:12px 4px;font-family:inherit}
+  .btn-next{
+    flex:1;background:var(--dark);color:#fff;border:none;border-radius:12px;padding:16px;
+    font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;transition:.1s;
+  }
+  .btn-next:active{transform:scale(.99)}
+  .btn-next:disabled{background:var(--line);color:var(--ink-faint);cursor:not-allowed}
+
+  /* ---------- summary card ---------- */
+  .summary-wrap{padding:8px 0}
+  .done-badge{text-align:center;margin-bottom:18px}
+  .done-badge .ico{width:56px;height:56px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px}
+  .done-badge h1{font-size:22px}
+  .done-badge p{font-size:14px;color:var(--ink-soft);font-weight:500}
+
+  .brief{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .brief-top{background:var(--dark);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .brief-top .t{font-size:11px;letter-spacing:.14em;color:#9aa0ac;font-weight:700;margin-bottom:4px}
+  .brief-top .n{font-size:18px;font-weight:900}
+  .brief-top .urg{background:var(--accent);color:#fff;font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:100px;white-space:nowrap}
+  .brief-body{padding:2px 18px 14px}
+  .brow{padding:13px 0;border-bottom:1px solid var(--line-soft);display:flex;gap:14px}
+  .brow:last-child{border-bottom:0}
+  .brow .k{font-size:12px;font-weight:800;color:var(--ink-soft);letter-spacing:.04em;width:60px;flex-shrink:0;padding-top:2px}
+  .brow .v{flex:1;font-size:14.5px;font-weight:600}
+  .bpills{display:flex;flex-wrap:wrap;gap:6px}
+  .bpill{background:var(--paper);border:1px solid var(--line);border-radius:100px;padding:3px 11px;font-size:13px;font-weight:700}
+  .brefs{display:flex;gap:7px;flex-wrap:wrap}
+  .bref{width:52px;height:52px;border-radius:8px;background:linear-gradient(135deg,#c25b3f,#e8a06b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  .bnote{font-size:13.5px;color:var(--ink-soft);font-weight:500;line-height:1.6}
+  .bbudget{font-size:17px;font-weight:900}
+
+  .copy-area{margin-top:18px}
+  .btn-copy{width:100%;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-copy:active{transform:scale(.99)}
+  .btn-copy.ok{background:var(--ok)}
+  .copy-help{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:12px;line-height:1.6}
+  .btn-restart{width:100%;background:none;border:1.5px solid var(--line);color:var(--ink-soft);border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand"><span class="hl">平面設計</span>需求單
+      <small>業主與設計師的溝通橋樑</small>
+    </div>
+    <div class="progress" id="prog"></div>
+  </header>
+
+  <div class="screen" id="screen">
+
+    <!-- STEP 0 : 設計類型 -->
+    <div class="step active" data-step="0">
+      <div class="q-no">01 / 07</div>
+      <h1>您的設計需求為何？</h1>
+      <div class="hint">選一個最主要的，點一下就好。</div>
+      <div class="grid" data-single="type">
+        <div class="opt" data-val="LOGO/商標設計">LOGO／商標設計</div>
+        <div class="opt" data-val="品牌識別/VIS">品牌識別／VIS</div>
+        <div class="opt" data-val="主視覺設計/KeyVisual">主視覺 Key Visual</div>
+        <div class="opt" data-val="海報">海報</div>
+        <div class="opt" data-val="傳單">傳單／DM</div>
+        <div class="opt" data-val="菜單">菜單</div>
+        <div class="opt" data-val="名片設計">名片設計</div>
+        <div class="opt" data-val="插畫/漫畫">插畫／漫畫</div>
+        <div class="opt" data-val="簡報/PPT設計">簡報／PPT</div>
+        <div class="opt" data-val="書籍/型錄">書籍／型錄</div>
+        <div class="opt" data-val="產品包裝設計">產品包裝</div>
+        <div class="opt" data-val="Banner/EDM/廣告圖">Banner／廣告圖</div>
+      </div>
+    </div>
+
+    <!-- STEP 1 : 行業 -->
+    <div class="step" data-step="1">
+      <div class="q-no">02 / 07</div>
+      <h1>要使用於哪個行業？</h1>
+      <div class="hint">讓設計師抓到調性。</div>
+      <div class="grid" data-single="industry">
+        <div class="opt" data-val="服飾品牌">服飾品牌</div>
+        <div class="opt" data-val="精品品牌">精品品牌</div>
+        <div class="opt" data-val="休閒娛樂">休閒娛樂</div>
+        <div class="opt" data-val="運動競技">運動競技</div>
+        <div class="opt" data-val="住宿餐飲服務業">住宿餐飲業</div>
+        <div class="opt" data-val="批發零售業">批發零售業</div>
+        <div class="opt" data-val="美容美體">美容美體</div>
+        <div class="opt" data-val="文教相關業">文教相關業</div>
+        <div class="opt" data-val="醫療保健">醫療保健</div>
+        <div class="opt" data-val="製造電子業">製造電子業</div>
+        <div class="opt" data-val="金融保險業">金融保險業</div>
+        <div class="opt" data-val="一般服務業">一般服務業</div>
+        <div class="opt" data-val="政府機關">政府機關</div>
+        <div class="opt" data-val="其他">其他</div>
+      </div>
+    </div>
+
+    <!-- STEP 2 : 用途 -->
+    <div class="step" data-step="2">
+      <div class="q-no">03 / 07</div>
+      <h1>預計會用在哪些地方？</h1>
+      <div class="hint">可複選。</div>
+      <div class="grid" data-multi="usage">
+        <div class="opt" data-val="社群貼文/限動"><span>社群貼文／限動</span><span class="chk"></span></div>
+        <div class="opt" data-val="電商賣場圖"><span>電商賣場圖</span><span class="chk"></span></div>
+        <div class="opt" data-val="網站"><span>網站</span><span class="chk"></span></div>
+        <div class="opt" data-val="名片"><span>名片</span><span class="chk"></span></div>
+        <div class="opt" data-val="招牌"><span>招牌</span><span class="chk"></span></div>
+        <div class="opt" data-val="印刷品"><span>印刷品</span><span class="chk"></span></div>
+        <div class="opt" data-val="週邊商品"><span>週邊商品</span><span class="chk"></span></div>
+        <div class="opt" data-val="其他"><span>其他</span><span class="chk"></span></div>
+      </div>
+    </div>
+
+    <!-- STEP 3 : 風格 + 參考 -->
+    <div class="step" data-step="3">
+      <div class="q-no">04 / 07</div>
+      <h1>喜歡的風格 & 參考圖</h1>
+      <div class="hint">先選風格，再用一句話形容，最後（可略過）去 Pinterest 挑幾張圖。</div>
+
+      <div class="label">喜歡的風格</div>
+      <div class="sublabel">可複選，不確定就跳過這格。</div>
+      <div class="grid" data-multi="style">
+        <div class="opt" data-val="還不確定"><span>還不確定</span><span class="chk"></span></div>
+        <div class="opt" data-val="手繪風"><span>手繪風</span><span class="chk"></span></div>
+        <div class="opt" data-val="幾何風"><span>幾何風</span><span class="chk"></span></div>
+        <div class="opt" data-val="卡通風"><span>卡通風</span><span class="chk"></span></div>
+        <div class="opt" data-val="極簡風"><span>極簡風</span><span class="chk"></span></div>
+        <div class="opt" data-val="線條風"><span>線條風</span><span class="chk"></span></div>
+        <div class="opt" data-val="復古風"><span>復古風</span><span class="chk"></span></div>
+        <div class="opt" data-val="動感風"><span>動感風</span><span class="chk"></span></div>
+      </div>
+
+      <div class="label">用一句話形容你想要的感覺</div>
+      <div class="sublabel">點幾個詞快速組成，也可以自己改。</div>
+      <div class="chips" id="adjChips">
+        <span class="chip" data-w="簡約">簡約</span>
+        <span class="chip" data-w="活潑">活潑</span>
+        <span class="chip" data-w="專業">專業</span>
+        <span class="chip" data-w="溫暖">溫暖</span>
+        <span class="chip" data-w="高級感">高級感</span>
+        <span class="chip" data-w="有趣">有趣</span>
+        <span class="chip" data-w="乾淨">乾淨</span>
+        <span class="chip" data-w="沉穩">沉穩</span>
+        <span class="chip" data-w="年輕">年輕</span>
+      </div>
+      <textarea id="desc" rows="2" placeholder="例如：簡約但活潑，乾淨不無聊"></textarea>
+
+      <div class="kw-box">
+        <div class="kw-title">🔍 幫你翻好的 Pinterest 搜尋關鍵字</div>
+        <div class="kw-zh" id="kwZh">先選設計類型與風格⋯</div>
+        <div class="kw-en-label">實際搜尋字（已幫你翻成英文，搜圖最準）</div>
+        <div class="kw-en" id="kwEn">—</div>
+        <button class="btn-pin" id="btnPin">複製關鍵字並打開 Pinterest ↗</button>
+        <div class="copied-tag" id="copiedTag">✓ 關鍵字已複製，到 Pinterest 貼上即可</div>
+      </div>
+
+      <div class="paste-guide">
+        <div class="pg-head">💡 怎麼把喜歡的圖存進來</div>
+        <div class="pg-body">
+          <div class="pg-step"><span class="num">1</span><span>在 Pinterest 長按喜歡的圖片，點<b>「複製連結」</b></span></div>
+          <div class="pg-step"><span class="num">2</span><span>切回這裡，貼到下方欄位，會自動存成一張參考圖</span></div>
+          <div class="pg-step"><span class="num">3</span><span><b>挑一張就貼一張</b>，再回 Pinterest 找下一張</span></div>
+        </div>
+      </div>
+
+      <div class="ref-input-row">
+        <input type="text" id="refInput" placeholder="貼上 Pinterest 圖片連結">
+        <button class="ref-add" id="refAdd">加入</button>
+      </div>
+      <div class="ref-list" id="refList"></div>
+      <div class="ref-count" id="refCount">建議挑 2–3 張就夠了（可略過）</div>
+    </div>
+
+    <!-- STEP 4 : 時程 -->
+    <div class="step" data-step="4">
+      <div class="q-no">05 / 07</div>
+      <h1>什麼時候要？</h1>
+      <div class="hint">選一個。</div>
+      <div class="grid one" data-single="timing">
+        <div class="opt" data-val="越快越好" data-urgent="1"><span>越快越好</span><span class="chk"></span></div>
+        <div class="opt" data-val="一週內" data-urgent="1"><span>一週內</span><span class="chk"></span></div>
+        <div class="opt" data-val="兩週內"><span>兩週內</span><span class="chk"></span></div>
+        <div class="opt" data-val="一個月內"><span>一個月內</span><span class="chk"></span></div>
+        <div class="opt" data-val="時間彈性 / 還不確定"><span>時間彈性 / 還不確定</span><span class="chk"></span></div>
+        <div class="opt" data-val="__custom__" id="timingCustomBtn"><span>指定完成日期／自行填寫</span><span class="chk"></span></div>
+      </div>
+      <div class="custom-timing" id="customTiming">
+        <input type="text" id="timingText" placeholder="例如：8/30 前要拿到，或分兩批交件">
+      </div>
+      <div class="warn" id="urgentWarn">
+        ⚡ 時間較趕的案子，設計師可能會酌收加急費用，實際以報價為準。
+      </div>
+    </div>
+
+    <!-- STEP 5 : 需求細節 -->
+    <div class="step" data-step="5">
+      <div class="q-no">06 / 07</div>
+      <h1>最後幾個細節</h1>
+      <div class="hint">預算填個大概就好，方便設計師判斷。</div>
+
+      <div class="label">服務地區<span class="req">*</span></div>
+      <select id="region" class="empty">
+        <option value="" disabled selected>請選擇服務地區</option>
+        <option>台北市</option><option>新北市</option><option>桃園市</option>
+        <option>台中市</option><option>台南市</option><option>高雄市</option>
+        <option>其他縣市</option><option>不限 / 可遠端</option>
+      </select>
+
+      <div class="label">預算範圍<span class="req">*</span></div>
+      <div class="sublabel">不確定行情？選「請設計師建議」也可以。</div>
+      <div class="grid" data-single="budget">
+        <div class="opt" data-val="10,000 以下">10,000 以下</div>
+        <div class="opt" data-val="10,001–30,000">10,001–30,000</div>
+        <div class="opt" data-val="30,001–50,000">30,001–50,000</div>
+        <div class="opt" data-val="50,001–100,000">50,001–100,000</div>
+        <div class="opt" data-val="100,000 以上">100,000 以上</div>
+        <div class="opt" data-val="請設計師建議">請設計師建議</div>
+      </div>
+
+      <div class="label">補充說明</div>
+      <div class="sublabel">點標籤帶入，或自己打。</div>
+      <div class="chips" id="noteChips">
+        <span class="chip" data-t="公司名稱要放進設計裡。">公司名放進設計</span>
+        <span class="chip" data-t="有指定顏色。">有指定顏色</span>
+        <span class="chip" data-t="需要商標註冊用的檔案。">要註冊用檔案</span>
+        <span class="chip" data-t="有參考的品牌。">有參考品牌</span>
+      </div>
+      <textarea id="note" rows="3" placeholder="輸入詳細需求，幫助設計師更準確報價（選填）"></textarea>
+
+      <div class="extra-checks">
+        <div class="echk" data-flag="invoice"><span class="box"></span>需開立發票</div>
+        <div class="echk" data-flag="longterm"><span class="box"></span>希望長期合作</div>
+      </div>
+    </div>
+
+    <!-- STEP 6 : 摘要 -->
+    <div class="step" data-step="6">
+      <div class="summary-wrap">
+        <div class="done-badge">
+          <div class="ico">✓</div>
+          <h1>需求單完成！</h1>
+          <p>複製下面的內容，傳給設計師就可以了。</p>
+        </div>
+
+        <div class="brief" id="briefCard">
+          <div class="brief-top">
+            <div><div class="t">設計需求單</div><div class="n" id="sType">—</div></div>
+            <div class="urg" id="sUrg" style="display:none"></div>
+          </div>
+          <div class="brief-body" id="sBody"></div>
+        </div>
+
+        <div class="copy-area">
+          <button class="btn-copy" id="btnCopy">📋 複製需求內容</button>
+          <div class="copy-help" id="copyHelp">複製後，貼到 IG 私訊 / LINE 傳給設計師即可</div>
+          <button class="btn-restart" id="btnRestart">重新填一份</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="nav" id="nav">
+    <button class="btn-back" id="btnBack" style="display:none">返回</button>
+    <button class="btn-next" id="btnNext">下一步</button>
+  </div>
+
+</div>
+
+<script>
+const TOTAL = 7;
+let cur = 0;
+const data = {
+  type:"", industry:"", usage:[], style:[], desc:"",
+  refs:[], timing:"", region:"", budget:"", note:"",
+  invoice:false, longterm:false
+};
+
+const screen = document.getElementById('screen');
+const prog = document.getElementById('prog');
+const btnNext = document.getElementById('btnNext');
+const btnBack = document.getElementById('btnBack');
+
+// build progress bars
+for(let i=0;i<TOTAL;i++){const b=document.createElement('i');prog.appendChild(b);}
+function paintProg(){
+  [...prog.children].forEach((b,i)=>{
+    b.className = i<cur?'done':(i===cur?'cur':'');
+  });
+}
+
+// ---- single select ----
+document.querySelectorAll('[data-single]').forEach(grid=>{
+  const key = grid.dataset.single;
+  grid.addEventListener('click',e=>{
+    const opt = e.target.closest('.opt'); if(!opt) return;
+    grid.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+    opt.classList.add('sel');
+    data[key] = opt.dataset.val;
+    // urgent warning
+    if(key==='timing'){
+      document.getElementById('urgentWarn').classList.toggle('show', opt.dataset.urgent==='1');
+      const isCustom = opt.dataset.val==='__custom__';
+      document.getElementById('customTiming').classList.toggle('show', isCustom);
+      if(isCustom){
+        data.timing = document.getElementById('timingText').value.trim();
+        setTimeout(()=>document.getElementById('timingText').focus(),50);
+      }
+    }
+    validate();
+  });
+});
+
+// ---- custom timing input ----
+let timingIsCustom = false;
+const timingTextEl = document.getElementById('timingText');
+document.getElementById('timingCustomBtn').addEventListener('click',()=>{ timingIsCustom = true; });
+document.querySelectorAll('[data-single="timing"] .opt').forEach(o=>{
+  if(o.dataset.val!=='__custom__'){
+    o.addEventListener('click',()=>{ timingIsCustom = false; });
+  }
+});
+timingTextEl.addEventListener('input',()=>{
+  if(timingIsCustom){ data.timing = timingTextEl.value.trim(); validate(); }
+});
+
+// ---- multi select ----
+document.querySelectorAll('[data-multi]').forEach(grid=>{
+  const key = grid.dataset.multi;
+  grid.addEventListener('click',e=>{
+    const opt = e.target.closest('.opt'); if(!opt) return;
+    opt.classList.toggle('sel');
+    const val = opt.dataset.val;
+    const arr = data[key];
+    const idx = arr.indexOf(val);
+    if(idx>-1) arr.splice(idx,1);
+    else {
+      arr.push(val);
+      // 重新勾選某風格時，若它的關鍵字先前被叉掉，讓它復活
+      if(key==='style' && STYLE_KW[val]){ window._kwRemoved.delete(STYLE_KW[val].toLowerCase()); }
+    }
+    if(key==='style') refreshKeywords();
+    validate();
+  });
+});
+
+// ---- adjective chips ----
+const descEl = document.getElementById('desc');
+document.getElementById('adjChips').addEventListener('click',e=>{
+  const chip = e.target.closest('.chip'); if(!chip) return;
+  chip.classList.toggle('sel');
+  // 重新點選某形容詞時，若它的關鍵字先前被叉掉，讓它復活
+  if(chip.classList.contains('sel')){
+    const w = chip.dataset.w;
+    if(ADJ_KW[w]) window._kwRemoved.delete(ADJ_KW[w].toLowerCase());
+  }
+  const words = [...document.querySelectorAll('#adjChips .chip.sel')].map(c=>c.dataset.w);
+  // compose sentence
+  if(words.length){
+    descEl.value = words.join('、');
+  }
+  data.desc = descEl.value;
+  refreshKeywords();
+});
+descEl.addEventListener('input',()=>{data.desc=descEl.value;refreshKeywords();});
+
+// ---- 嵌入式關鍵字對照表（審查過的 756 筆，業主看不到）----
+// key 格式："設計類型data-val||風格1,風格2,風格3"（風格依選單順序）
+// 之後若要用 AI 重產或手動修正關鍵字，直接改這個表即可，表單會自動採用。
+const KW_TABLE = {"LOGO/商標設計||極簡風":"logo design minimalist","LOGO/商標設計||手繪風":"logo design hand drawn","LOGO/商標設計||幾何風":"logo design geometric","LOGO/商標設計||卡通風":"logo design cartoon","LOGO/商標設計||線條風":"logo design line art","LOGO/商標設計||復古風":"logo design vintage retro","LOGO/商標設計||動感風":"logo design dynamic","LOGO/商標設計||極簡風,手繪風":"logo design minimalist hand drawn","LOGO/商標設計||極簡風,幾何風":"logo design minimalist geometric","LOGO/商標設計||極簡風,卡通風":"logo design minimalist cartoon","LOGO/商標設計||極簡風,線條風":"logo design minimalist line art","LOGO/商標設計||極簡風,復古風":"logo design minimalist vintage retro","LOGO/商標設計||極簡風,動感風":"logo design minimalist dynamic","LOGO/商標設計||手繪風,幾何風":"logo design hand drawn geometric","LOGO/商標設計||手繪風,卡通風":"logo design hand drawn cartoon","LOGO/商標設計||手繪風,線條風":"logo design hand drawn line art","LOGO/商標設計||手繪風,復古風":"logo design hand drawn vintage retro","LOGO/商標設計||手繪風,動感風":"logo design hand drawn dynamic","LOGO/商標設計||幾何風,卡通風":"logo design geometric cartoon","LOGO/商標設計||幾何風,線條風":"logo design geometric line art","LOGO/商標設計||幾何風,復古風":"logo design geometric vintage retro","LOGO/商標設計||幾何風,動感風":"logo design geometric dynamic","LOGO/商標設計||卡通風,線條風":"logo design cartoon line art","LOGO/商標設計||卡通風,復古風":"logo design cartoon vintage retro","LOGO/商標設計||卡通風,動感風":"logo design cartoon dynamic","LOGO/商標設計||線條風,復古風":"logo design line art vintage retro","LOGO/商標設計||線條風,動感風":"logo design line art dynamic","LOGO/商標設計||復古風,動感風":"logo design vintage retro dynamic","LOGO/商標設計||極簡風,手繪風,幾何風":"logo design minimalist hand drawn geometric","LOGO/商標設計||極簡風,手繪風,卡通風":"logo design minimalist hand drawn cartoon","LOGO/商標設計||極簡風,手繪風,線條風":"logo design minimalist hand drawn line art","LOGO/商標設計||極簡風,手繪風,復古風":"logo design minimalist hand drawn vintage retro","LOGO/商標設計||極簡風,手繪風,動感風":"logo design minimalist hand drawn dynamic","LOGO/商標設計||極簡風,幾何風,卡通風":"logo design minimalist geometric cartoon","LOGO/商標設計||極簡風,幾何風,線條風":"logo design minimalist geometric line art","LOGO/商標設計||極簡風,幾何風,復古風":"logo design minimalist geometric vintage retro","LOGO/商標設計||極簡風,幾何風,動感風":"logo design minimalist geometric dynamic","LOGO/商標設計||極簡風,卡通風,線條風":"logo design minimalist cartoon line art","LOGO/商標設計||極簡風,卡通風,復古風":"logo design minimalist cartoon vintage retro","LOGO/商標設計||極簡風,卡通風,動感風":"logo design minimalist cartoon dynamic","LOGO/商標設計||極簡風,線條風,復古風":"logo design minimalist line art vintage retro","LOGO/商標設計||極簡風,線條風,動感風":"logo design minimalist line art dynamic","LOGO/商標設計||極簡風,復古風,動感風":"logo design minimalist vintage retro dynamic","LOGO/商標設計||手繪風,幾何風,卡通風":"logo design hand drawn geometric cartoon","LOGO/商標設計||手繪風,幾何風,線條風":"logo design hand drawn geometric line art","LOGO/商標設計||手繪風,幾何風,復古風":"logo design hand drawn geometric vintage retro","LOGO/商標設計||手繪風,幾何風,動感風":"logo design hand drawn geometric dynamic","LOGO/商標設計||手繪風,卡通風,線條風":"logo design hand drawn cartoon line art","LOGO/商標設計||手繪風,卡通風,復古風":"logo design hand drawn cartoon vintage retro","LOGO/商標設計||手繪風,卡通風,動感風":"logo design hand drawn cartoon dynamic","LOGO/商標設計||手繪風,線條風,復古風":"logo design hand drawn line art vintage retro","LOGO/商標設計||手繪風,線條風,動感風":"logo design hand drawn line art dynamic","LOGO/商標設計||手繪風,復古風,動感風":"logo design hand drawn vintage retro dynamic","LOGO/商標設計||幾何風,卡通風,線條風":"logo design geometric cartoon line art","LOGO/商標設計||幾何風,卡通風,復古風":"logo design geometric cartoon vintage retro","LOGO/商標設計||幾何風,卡通風,動感風":"logo design geometric cartoon dynamic","LOGO/商標設計||幾何風,線條風,復古風":"logo design geometric line art vintage retro","LOGO/商標設計||幾何風,線條風,動感風":"logo design geometric line art dynamic","LOGO/商標設計||幾何風,復古風,動感風":"logo design geometric vintage retro dynamic","LOGO/商標設計||卡通風,線條風,復古風":"logo design cartoon line art vintage retro","LOGO/商標設計||卡通風,線條風,動感風":"logo design cartoon line art dynamic","LOGO/商標設計||卡通風,復古風,動感風":"logo design cartoon vintage retro dynamic","LOGO/商標設計||線條風,復古風,動感風":"logo design line art vintage retro dynamic","品牌識別/VIS||極簡風":"visual identity design minimalist","品牌識別/VIS||手繪風":"visual identity design hand drawn","品牌識別/VIS||幾何風":"visual identity design geometric","品牌識別/VIS||卡通風":"visual identity design cartoon","品牌識別/VIS||線條風":"visual identity design line art","品牌識別/VIS||復古風":"visual identity design vintage retro","品牌識別/VIS||動感風":"visual identity design dynamic","品牌識別/VIS||極簡風,手繪風":"visual identity design minimalist hand drawn","品牌識別/VIS||極簡風,幾何風":"visual identity design minimalist geometric","品牌識別/VIS||極簡風,卡通風":"visual identity design minimalist cartoon","品牌識別/VIS||極簡風,線條風":"visual identity design minimalist line art","品牌識別/VIS||極簡風,復古風":"visual identity design minimalist vintage retro","品牌識別/VIS||極簡風,動感風":"visual identity design minimalist dynamic","品牌識別/VIS||手繪風,幾何風":"visual identity design hand drawn geometric","品牌識別/VIS||手繪風,卡通風":"visual identity design hand drawn cartoon","品牌識別/VIS||手繪風,線條風":"visual identity design hand drawn line art","品牌識別/VIS||手繪風,復古風":"visual identity design hand drawn vintage retro","品牌識別/VIS||手繪風,動感風":"visual identity design hand drawn dynamic","品牌識別/VIS||幾何風,卡通風":"visual identity design geometric cartoon","品牌識別/VIS||幾何風,線條風":"visual identity design geometric line art","品牌識別/VIS||幾何風,復古風":"visual identity design geometric vintage retro","品牌識別/VIS||幾何風,動感風":"visual identity design geometric dynamic","品牌識別/VIS||卡通風,線條風":"visual identity design cartoon line art","品牌識別/VIS||卡通風,復古風":"visual identity design cartoon vintage retro","品牌識別/VIS||卡通風,動感風":"visual identity design cartoon dynamic","品牌識別/VIS||線條風,復古風":"visual identity design line art vintage retro","品牌識別/VIS||線條風,動感風":"visual identity design line art dynamic","品牌識別/VIS||復古風,動感風":"visual identity design vintage retro dynamic","品牌識別/VIS||極簡風,手繪風,幾何風":"visual identity design minimalist hand drawn geometric","品牌識別/VIS||極簡風,手繪風,卡通風":"visual identity design minimalist hand drawn cartoon","品牌識別/VIS||極簡風,手繪風,線條風":"visual identity design minimalist hand drawn line art","品牌識別/VIS||極簡風,手繪風,復古風":"visual identity design minimalist hand drawn vintage retro","品牌識別/VIS||極簡風,手繪風,動感風":"visual identity design minimalist hand drawn dynamic","品牌識別/VIS||極簡風,幾何風,卡通風":"visual identity design minimalist geometric cartoon","品牌識別/VIS||極簡風,幾何風,線條風":"visual identity design minimalist geometric line art","品牌識別/VIS||極簡風,幾何風,復古風":"visual identity design minimalist geometric vintage retro","品牌識別/VIS||極簡風,幾何風,動感風":"visual identity design minimalist geometric dynamic","品牌識別/VIS||極簡風,卡通風,線條風":"visual identity design minimalist cartoon line art","品牌識別/VIS||極簡風,卡通風,復古風":"visual identity design minimalist cartoon vintage retro","品牌識別/VIS||極簡風,卡通風,動感風":"visual identity design minimalist cartoon dynamic","品牌識別/VIS||極簡風,線條風,復古風":"visual identity design minimalist line art vintage retro","品牌識別/VIS||極簡風,線條風,動感風":"visual identity design minimalist line art dynamic","品牌識別/VIS||極簡風,復古風,動感風":"visual identity design minimalist vintage retro dynamic","品牌識別/VIS||手繪風,幾何風,卡通風":"visual identity design hand drawn geometric cartoon","品牌識別/VIS||手繪風,幾何風,線條風":"visual identity design hand drawn geometric line art","品牌識別/VIS||手繪風,幾何風,復古風":"visual identity design hand drawn geometric vintage retro","品牌識別/VIS||手繪風,幾何風,動感風":"visual identity design hand drawn geometric dynamic","品牌識別/VIS||手繪風,卡通風,線條風":"visual identity design hand drawn cartoon line art","品牌識別/VIS||手繪風,卡通風,復古風":"visual identity design hand drawn cartoon vintage retro","品牌識別/VIS||手繪風,卡通風,動感風":"visual identity design hand drawn cartoon dynamic","品牌識別/VIS||手繪風,線條風,復古風":"visual identity design hand drawn line art vintage retro","品牌識別/VIS||手繪風,線條風,動感風":"visual identity design hand drawn line art dynamic","品牌識別/VIS||手繪風,復古風,動感風":"visual identity design hand drawn vintage retro dynamic","品牌識別/VIS||幾何風,卡通風,線條風":"visual identity design geometric cartoon line art","品牌識別/VIS||幾何風,卡通風,復古風":"visual identity design geometric cartoon vintage retro","品牌識別/VIS||幾何風,卡通風,動感風":"visual identity design geometric cartoon dynamic","品牌識別/VIS||幾何風,線條風,復古風":"visual identity design geometric line art vintage retro","品牌識別/VIS||幾何風,線條風,動感風":"visual identity design geometric line art dynamic","品牌識別/VIS||幾何風,復古風,動感風":"visual identity design geometric vintage retro dynamic","品牌識別/VIS||卡通風,線條風,復古風":"visual identity design cartoon line art vintage retro","品牌識別/VIS||卡通風,線條風,動感風":"visual identity design cartoon line art dynamic","品牌識別/VIS||卡通風,復古風,動感風":"visual identity design cartoon vintage retro dynamic","品牌識別/VIS||線條風,復古風,動感風":"visual identity design line art vintage retro dynamic","主視覺設計/KeyVisual||極簡風":"key visual design minimalist","主視覺設計/KeyVisual||手繪風":"key visual design hand drawn","主視覺設計/KeyVisual||幾何風":"key visual design geometric","主視覺設計/KeyVisual||卡通風":"key visual design cartoon","主視覺設計/KeyVisual||線條風":"key visual design line art","主視覺設計/KeyVisual||復古風":"key visual design vintage retro","主視覺設計/KeyVisual||動感風":"key visual design dynamic","主視覺設計/KeyVisual||極簡風,手繪風":"key visual design minimalist hand drawn","主視覺設計/KeyVisual||極簡風,幾何風":"key visual design minimalist geometric","主視覺設計/KeyVisual||極簡風,卡通風":"key visual design minimalist cartoon","主視覺設計/KeyVisual||極簡風,線條風":"key visual design minimalist line art","主視覺設計/KeyVisual||極簡風,復古風":"key visual design minimalist vintage retro","主視覺設計/KeyVisual||極簡風,動感風":"key visual design minimalist dynamic","主視覺設計/KeyVisual||手繪風,幾何風":"key visual design hand drawn geometric","主視覺設計/KeyVisual||手繪風,卡通風":"key visual design hand drawn cartoon","主視覺設計/KeyVisual||手繪風,線條風":"key visual design hand drawn line art","主視覺設計/KeyVisual||手繪風,復古風":"key visual design hand drawn vintage retro","主視覺設計/KeyVisual||手繪風,動感風":"key visual design hand drawn dynamic","主視覺設計/KeyVisual||幾何風,卡通風":"key visual design geometric cartoon","主視覺設計/KeyVisual||幾何風,線條風":"key visual design geometric line art","主視覺設計/KeyVisual||幾何風,復古風":"key visual design geometric vintage retro","主視覺設計/KeyVisual||幾何風,動感風":"key visual design geometric dynamic","主視覺設計/KeyVisual||卡通風,線條風":"key visual design cartoon line art","主視覺設計/KeyVisual||卡通風,復古風":"key visual design cartoon vintage retro","主視覺設計/KeyVisual||卡通風,動感風":"key visual design cartoon dynamic","主視覺設計/KeyVisual||線條風,復古風":"key visual design line art vintage retro","主視覺設計/KeyVisual||線條風,動感風":"key visual design line art dynamic","主視覺設計/KeyVisual||復古風,動感風":"key visual design vintage retro dynamic","主視覺設計/KeyVisual||極簡風,手繪風,幾何風":"key visual design minimalist hand drawn geometric","主視覺設計/KeyVisual||極簡風,手繪風,卡通風":"key visual design minimalist hand drawn cartoon","主視覺設計/KeyVisual||極簡風,手繪風,線條風":"key visual design minimalist hand drawn line art","主視覺設計/KeyVisual||極簡風,手繪風,復古風":"key visual design minimalist hand drawn vintage retro","主視覺設計/KeyVisual||極簡風,手繪風,動感風":"key visual design minimalist hand drawn dynamic","主視覺設計/KeyVisual||極簡風,幾何風,卡通風":"key visual design minimalist geometric cartoon","主視覺設計/KeyVisual||極簡風,幾何風,線條風":"key visual design minimalist geometric line art","主視覺設計/KeyVisual||極簡風,幾何風,復古風":"key visual design minimalist geometric vintage retro","主視覺設計/KeyVisual||極簡風,幾何風,動感風":"key visual design minimalist geometric dynamic","主視覺設計/KeyVisual||極簡風,卡通風,線條風":"key visual design minimalist cartoon line art","主視覺設計/KeyVisual||極簡風,卡通風,復古風":"key visual design minimalist cartoon vintage retro","主視覺設計/KeyVisual||極簡風,卡通風,動感風":"key visual design minimalist cartoon dynamic","主視覺設計/KeyVisual||極簡風,線條風,復古風":"key visual design minimalist line art vintage retro","主視覺設計/KeyVisual||極簡風,線條風,動感風":"key visual design minimalist line art dynamic","主視覺設計/KeyVisual||極簡風,復古風,動感風":"key visual design minimalist vintage retro dynamic","主視覺設計/KeyVisual||手繪風,幾何風,卡通風":"key visual design hand drawn geometric cartoon","主視覺設計/KeyVisual||手繪風,幾何風,線條風":"key visual design hand drawn geometric line art","主視覺設計/KeyVisual||手繪風,幾何風,復古風":"key visual design hand drawn geometric vintage retro","主視覺設計/KeyVisual||手繪風,幾何風,動感風":"key visual design hand drawn geometric dynamic","主視覺設計/KeyVisual||手繪風,卡通風,線條風":"key visual design hand drawn cartoon line art","主視覺設計/KeyVisual||手繪風,卡通風,復古風":"key visual design hand drawn cartoon vintage retro","主視覺設計/KeyVisual||手繪風,卡通風,動感風":"key visual design hand drawn cartoon dynamic","主視覺設計/KeyVisual||手繪風,線條風,復古風":"key visual design hand drawn line art vintage retro","主視覺設計/KeyVisual||手繪風,線條風,動感風":"key visual design hand drawn line art dynamic","主視覺設計/KeyVisual||手繪風,復古風,動感風":"key visual design hand drawn vintage retro dynamic","主視覺設計/KeyVisual||幾何風,卡通風,線條風":"key visual design geometric cartoon line art","主視覺設計/KeyVisual||幾何風,卡通風,復古風":"key visual design geometric cartoon vintage retro","主視覺設計/KeyVisual||幾何風,卡通風,動感風":"key visual design geometric cartoon dynamic","主視覺設計/KeyVisual||幾何風,線條風,復古風":"key visual design geometric line art vintage retro","主視覺設計/KeyVisual||幾何風,線條風,動感風":"key visual design geometric line art dynamic","主視覺設計/KeyVisual||幾何風,復古風,動感風":"key visual design geometric vintage retro dynamic","主視覺設計/KeyVisual||卡通風,線條風,復古風":"key visual design cartoon line art vintage retro","主視覺設計/KeyVisual||卡通風,線條風,動感風":"key visual design cartoon line art dynamic","主視覺設計/KeyVisual||卡通風,復古風,動感風":"key visual design cartoon vintage retro dynamic","主視覺設計/KeyVisual||線條風,復古風,動感風":"key visual design line art vintage retro dynamic","海報||極簡風":"poster design minimalist","海報||手繪風":"poster design hand drawn","海報||幾何風":"poster design geometric","海報||卡通風":"poster design cartoon","海報||線條風":"poster design line art","海報||復古風":"poster design vintage retro","海報||動感風":"poster design dynamic","海報||極簡風,手繪風":"poster design minimalist hand drawn","海報||極簡風,幾何風":"poster design minimalist geometric","海報||極簡風,卡通風":"poster design minimalist cartoon","海報||極簡風,線條風":"poster design minimalist line art","海報||極簡風,復古風":"poster design minimalist vintage retro","海報||極簡風,動感風":"poster design minimalist dynamic","海報||手繪風,幾何風":"poster design hand drawn geometric","海報||手繪風,卡通風":"poster design hand drawn cartoon","海報||手繪風,線條風":"poster design hand drawn line art","海報||手繪風,復古風":"poster design hand drawn vintage retro","海報||手繪風,動感風":"poster design hand drawn dynamic","海報||幾何風,卡通風":"poster design geometric cartoon","海報||幾何風,線條風":"poster design geometric line art","海報||幾何風,復古風":"poster design geometric vintage retro","海報||幾何風,動感風":"poster design geometric dynamic","海報||卡通風,線條風":"poster design cartoon line art","海報||卡通風,復古風":"poster design cartoon vintage retro","海報||卡通風,動感風":"poster design cartoon dynamic","海報||線條風,復古風":"poster design line art vintage retro","海報||線條風,動感風":"poster design line art dynamic","海報||復古風,動感風":"poster design vintage retro dynamic","海報||極簡風,手繪風,幾何風":"poster design minimalist hand drawn geometric","海報||極簡風,手繪風,卡通風":"poster design minimalist hand drawn cartoon","海報||極簡風,手繪風,線條風":"poster design minimalist hand drawn line art","海報||極簡風,手繪風,復古風":"poster design minimalist hand drawn vintage retro","海報||極簡風,手繪風,動感風":"poster design minimalist hand drawn dynamic","海報||極簡風,幾何風,卡通風":"poster design minimalist geometric cartoon","海報||極簡風,幾何風,線條風":"poster design minimalist geometric line art","海報||極簡風,幾何風,復古風":"poster design minimalist geometric vintage retro","海報||極簡風,幾何風,動感風":"poster design minimalist geometric dynamic","海報||極簡風,卡通風,線條風":"poster design minimalist cartoon line art","海報||極簡風,卡通風,復古風":"poster design minimalist cartoon vintage retro","海報||極簡風,卡通風,動感風":"poster design minimalist cartoon dynamic","海報||極簡風,線條風,復古風":"poster design minimalist line art vintage retro","海報||極簡風,線條風,動感風":"poster design minimalist line art dynamic","海報||極簡風,復古風,動感風":"poster design minimalist vintage retro dynamic","海報||手繪風,幾何風,卡通風":"poster design hand drawn geometric cartoon","海報||手繪風,幾何風,線條風":"poster design hand drawn geometric line art","海報||手繪風,幾何風,復古風":"poster design hand drawn geometric vintage retro","海報||手繪風,幾何風,動感風":"poster design hand drawn geometric dynamic","海報||手繪風,卡通風,線條風":"poster design hand drawn cartoon line art","海報||手繪風,卡通風,復古風":"poster design hand drawn cartoon vintage retro","海報||手繪風,卡通風,動感風":"poster design hand drawn cartoon dynamic","海報||手繪風,線條風,復古風":"poster design hand drawn line art vintage retro","海報||手繪風,線條風,動感風":"poster design hand drawn line art dynamic","海報||手繪風,復古風,動感風":"poster design hand drawn vintage retro dynamic","海報||幾何風,卡通風,線條風":"poster design geometric cartoon line art","海報||幾何風,卡通風,復古風":"poster design geometric cartoon vintage retro","海報||幾何風,卡通風,動感風":"poster design geometric cartoon dynamic","海報||幾何風,線條風,復古風":"poster design geometric line art vintage retro","海報||幾何風,線條風,動感風":"poster design geometric line art dynamic","海報||幾何風,復古風,動感風":"poster design geometric vintage retro dynamic","海報||卡通風,線條風,復古風":"poster design cartoon line art vintage retro","海報||卡通風,線條風,動感風":"poster design cartoon line art dynamic","海報||卡通風,復古風,動感風":"poster design cartoon vintage retro dynamic","海報||線條風,復古風,動感風":"poster design line art vintage retro dynamic","傳單||極簡風":"flyer leaflet design minimalist","傳單||手繪風":"flyer leaflet design hand drawn","傳單||幾何風":"flyer leaflet design geometric","傳單||卡通風":"flyer leaflet design cartoon","傳單||線條風":"flyer leaflet design line art","傳單||復古風":"flyer leaflet design vintage retro","傳單||動感風":"flyer leaflet design dynamic","傳單||極簡風,手繪風":"flyer leaflet design minimalist hand drawn","傳單||極簡風,幾何風":"flyer leaflet design minimalist geometric","傳單||極簡風,卡通風":"flyer leaflet design minimalist cartoon","傳單||極簡風,線條風":"flyer leaflet design minimalist line art","傳單||極簡風,復古風":"flyer leaflet design minimalist vintage retro","傳單||極簡風,動感風":"flyer leaflet design minimalist dynamic","傳單||手繪風,幾何風":"flyer leaflet design hand drawn geometric","傳單||手繪風,卡通風":"flyer leaflet design hand drawn cartoon","傳單||手繪風,線條風":"flyer leaflet design hand drawn line art","傳單||手繪風,復古風":"flyer leaflet design hand drawn vintage retro","傳單||手繪風,動感風":"flyer leaflet design hand drawn dynamic","傳單||幾何風,卡通風":"flyer leaflet design geometric cartoon","傳單||幾何風,線條風":"flyer leaflet design geometric line art","傳單||幾何風,復古風":"flyer leaflet design geometric vintage retro","傳單||幾何風,動感風":"flyer leaflet design geometric dynamic","傳單||卡通風,線條風":"flyer leaflet design cartoon line art","傳單||卡通風,復古風":"flyer leaflet design cartoon vintage retro","傳單||卡通風,動感風":"flyer leaflet design cartoon dynamic","傳單||線條風,復古風":"flyer leaflet design line art vintage retro","傳單||線條風,動感風":"flyer leaflet design line art dynamic","傳單||復古風,動感風":"flyer leaflet design vintage retro dynamic","傳單||極簡風,手繪風,幾何風":"flyer leaflet design minimalist hand drawn geometric","傳單||極簡風,手繪風,卡通風":"flyer leaflet design minimalist hand drawn cartoon","傳單||極簡風,手繪風,線條風":"flyer leaflet design minimalist hand drawn line art","傳單||極簡風,手繪風,復古風":"flyer leaflet design minimalist hand drawn vintage retro","傳單||極簡風,手繪風,動感風":"flyer leaflet design minimalist hand drawn dynamic","傳單||極簡風,幾何風,卡通風":"flyer leaflet design minimalist geometric cartoon","傳單||極簡風,幾何風,線條風":"flyer leaflet design minimalist geometric line art","傳單||極簡風,幾何風,復古風":"flyer leaflet design minimalist geometric vintage retro","傳單||極簡風,幾何風,動感風":"flyer leaflet design minimalist geometric dynamic","傳單||極簡風,卡通風,線條風":"flyer leaflet design minimalist cartoon line art","傳單||極簡風,卡通風,復古風":"flyer leaflet design minimalist cartoon vintage retro","傳單||極簡風,卡通風,動感風":"flyer leaflet design minimalist cartoon dynamic","傳單||極簡風,線條風,復古風":"flyer leaflet design minimalist line art vintage retro","傳單||極簡風,線條風,動感風":"flyer leaflet design minimalist line art dynamic","傳單||極簡風,復古風,動感風":"flyer leaflet design minimalist vintage retro dynamic","傳單||手繪風,幾何風,卡通風":"flyer leaflet design hand drawn geometric cartoon","傳單||手繪風,幾何風,線條風":"flyer leaflet design hand drawn geometric line art","傳單||手繪風,幾何風,復古風":"flyer leaflet design hand drawn geometric vintage retro","傳單||手繪風,幾何風,動感風":"flyer leaflet design hand drawn geometric dynamic","傳單||手繪風,卡通風,線條風":"flyer leaflet design hand drawn cartoon line art","傳單||手繪風,卡通風,復古風":"flyer leaflet design hand drawn cartoon vintage retro","傳單||手繪風,卡通風,動感風":"flyer leaflet design hand drawn cartoon dynamic","傳單||手繪風,線條風,復古風":"flyer leaflet design hand drawn line art vintage retro","傳單||手繪風,線條風,動感風":"flyer leaflet design hand drawn line art dynamic","傳單||手繪風,復古風,動感風":"flyer leaflet design hand drawn vintage retro dynamic","傳單||幾何風,卡通風,線條風":"flyer leaflet design geometric cartoon line art","傳單||幾何風,卡通風,復古風":"flyer leaflet design geometric cartoon vintage retro","傳單||幾何風,卡通風,動感風":"flyer leaflet design geometric cartoon dynamic","傳單||幾何風,線條風,復古風":"flyer leaflet design geometric line art vintage retro","傳單||幾何風,線條風,動感風":"flyer leaflet design geometric line art dynamic","傳單||幾何風,復古風,動感風":"flyer leaflet design geometric vintage retro dynamic","傳單||卡通風,線條風,復古風":"flyer leaflet design cartoon line art vintage retro","傳單||卡通風,線條風,動感風":"flyer leaflet design cartoon line art dynamic","傳單||卡通風,復古風,動感風":"flyer leaflet design cartoon vintage retro dynamic","傳單||線條風,復古風,動感風":"flyer leaflet design line art vintage retro dynamic","菜單||極簡風":"menu design minimalist","菜單||手繪風":"menu design hand drawn","菜單||幾何風":"menu design geometric","菜單||卡通風":"menu design cartoon","菜單||線條風":"menu design line art","菜單||復古風":"menu design vintage retro","菜單||動感風":"menu design dynamic","菜單||極簡風,手繪風":"menu design minimalist hand drawn","菜單||極簡風,幾何風":"menu design minimalist geometric","菜單||極簡風,卡通風":"menu design minimalist cartoon","菜單||極簡風,線條風":"menu design minimalist line art","菜單||極簡風,復古風":"menu design minimalist vintage retro","菜單||極簡風,動感風":"menu design minimalist dynamic","菜單||手繪風,幾何風":"menu design hand drawn geometric","菜單||手繪風,卡通風":"menu design hand drawn cartoon","菜單||手繪風,線條風":"menu design hand drawn line art","菜單||手繪風,復古風":"menu design hand drawn vintage retro","菜單||手繪風,動感風":"menu design hand drawn dynamic","菜單||幾何風,卡通風":"menu design geometric cartoon","菜單||幾何風,線條風":"menu design geometric line art","菜單||幾何風,復古風":"menu design geometric vintage retro","菜單||幾何風,動感風":"menu design geometric dynamic","菜單||卡通風,線條風":"menu design cartoon line art","菜單||卡通風,復古風":"menu design cartoon vintage retro","菜單||卡通風,動感風":"menu design cartoon dynamic","菜單||線條風,復古風":"menu design line art vintage retro","菜單||線條風,動感風":"menu design line art dynamic","菜單||復古風,動感風":"menu design vintage retro dynamic","菜單||極簡風,手繪風,幾何風":"menu design minimalist hand drawn geometric","菜單||極簡風,手繪風,卡通風":"menu design minimalist hand drawn cartoon","菜單||極簡風,手繪風,線條風":"menu design minimalist hand drawn line art","菜單||極簡風,手繪風,復古風":"menu design minimalist hand drawn vintage retro","菜單||極簡風,手繪風,動感風":"menu design minimalist hand drawn dynamic","菜單||極簡風,幾何風,卡通風":"menu design minimalist geometric cartoon","菜單||極簡風,幾何風,線條風":"menu design minimalist geometric line art","菜單||極簡風,幾何風,復古風":"menu design minimalist geometric vintage retro","菜單||極簡風,幾何風,動感風":"menu design minimalist geometric dynamic","菜單||極簡風,卡通風,線條風":"menu design minimalist cartoon line art","菜單||極簡風,卡通風,復古風":"menu design minimalist cartoon vintage retro","菜單||極簡風,卡通風,動感風":"menu design minimalist cartoon dynamic","菜單||極簡風,線條風,復古風":"menu design minimalist line art vintage retro","菜單||極簡風,線條風,動感風":"menu design minimalist line art dynamic","菜單||極簡風,復古風,動感風":"menu design minimalist vintage retro dynamic","菜單||手繪風,幾何風,卡通風":"menu design hand drawn geometric cartoon","菜單||手繪風,幾何風,線條風":"menu design hand drawn geometric line art","菜單||手繪風,幾何風,復古風":"menu design hand drawn geometric vintage retro","菜單||手繪風,幾何風,動感風":"menu design hand drawn geometric dynamic","菜單||手繪風,卡通風,線條風":"menu design hand drawn cartoon line art","菜單||手繪風,卡通風,復古風":"menu design hand drawn cartoon vintage retro","菜單||手繪風,卡通風,動感風":"menu design hand drawn cartoon dynamic","菜單||手繪風,線條風,復古風":"menu design hand drawn line art vintage retro","菜單||手繪風,線條風,動感風":"menu design hand drawn line art dynamic","菜單||手繪風,復古風,動感風":"menu design hand drawn vintage retro dynamic","菜單||幾何風,卡通風,線條風":"menu design geometric cartoon line art","菜單||幾何風,卡通風,復古風":"menu design geometric cartoon vintage retro","菜單||幾何風,卡通風,動感風":"menu design geometric cartoon dynamic","菜單||幾何風,線條風,復古風":"menu design geometric line art vintage retro","菜單||幾何風,線條風,動感風":"menu design geometric line art dynamic","菜單||幾何風,復古風,動感風":"menu design geometric vintage retro dynamic","菜單||卡通風,線條風,復古風":"menu design cartoon line art vintage retro","菜單||卡通風,線條風,動感風":"menu design cartoon line art dynamic","菜單||卡通風,復古風,動感風":"menu design cartoon vintage retro dynamic","菜單||線條風,復古風,動感風":"menu design line art vintage retro dynamic","名片設計||極簡風":"business card design minimalist","名片設計||手繪風":"business card design hand drawn","名片設計||幾何風":"business card design geometric","名片設計||卡通風":"business card design cartoon","名片設計||線條風":"business card design line art","名片設計||復古風":"business card design vintage retro","名片設計||動感風":"business card design dynamic","名片設計||極簡風,手繪風":"business card design minimalist hand drawn","名片設計||極簡風,幾何風":"business card design minimalist geometric","名片設計||極簡風,卡通風":"business card design minimalist cartoon","名片設計||極簡風,線條風":"business card design minimalist line art","名片設計||極簡風,復古風":"business card design minimalist vintage retro","名片設計||極簡風,動感風":"business card design minimalist dynamic","名片設計||手繪風,幾何風":"business card design hand drawn geometric","名片設計||手繪風,卡通風":"business card design hand drawn cartoon","名片設計||手繪風,線條風":"business card design hand drawn line art","名片設計||手繪風,復古風":"business card design hand drawn vintage retro","名片設計||手繪風,動感風":"business card design hand drawn dynamic","名片設計||幾何風,卡通風":"business card design geometric cartoon","名片設計||幾何風,線條風":"business card design geometric line art","名片設計||幾何風,復古風":"business card design geometric vintage retro","名片設計||幾何風,動感風":"business card design geometric dynamic","名片設計||卡通風,線條風":"business card design cartoon line art","名片設計||卡通風,復古風":"business card design cartoon vintage retro","名片設計||卡通風,動感風":"business card design cartoon dynamic","名片設計||線條風,復古風":"business card design line art vintage retro","名片設計||線條風,動感風":"business card design line art dynamic","名片設計||復古風,動感風":"business card design vintage retro dynamic","名片設計||極簡風,手繪風,幾何風":"business card design minimalist hand drawn geometric","名片設計||極簡風,手繪風,卡通風":"business card design minimalist hand drawn cartoon","名片設計||極簡風,手繪風,線條風":"business card design minimalist hand drawn line art","名片設計||極簡風,手繪風,復古風":"business card design minimalist hand drawn vintage retro","名片設計||極簡風,手繪風,動感風":"business card design minimalist hand drawn dynamic","名片設計||極簡風,幾何風,卡通風":"business card design minimalist geometric cartoon","名片設計||極簡風,幾何風,線條風":"business card design minimalist geometric line art","名片設計||極簡風,幾何風,復古風":"business card design minimalist geometric vintage retro","名片設計||極簡風,幾何風,動感風":"business card design minimalist geometric dynamic","名片設計||極簡風,卡通風,線條風":"business card design minimalist cartoon line art","名片設計||極簡風,卡通風,復古風":"business card design minimalist cartoon vintage retro","名片設計||極簡風,卡通風,動感風":"business card design minimalist cartoon dynamic","名片設計||極簡風,線條風,復古風":"business card design minimalist line art vintage retro","名片設計||極簡風,線條風,動感風":"business card design minimalist line art dynamic","名片設計||極簡風,復古風,動感風":"business card design minimalist vintage retro dynamic","名片設計||手繪風,幾何風,卡通風":"business card design hand drawn geometric cartoon","名片設計||手繪風,幾何風,線條風":"business card design hand drawn geometric line art","名片設計||手繪風,幾何風,復古風":"business card design hand drawn geometric vintage retro","名片設計||手繪風,幾何風,動感風":"business card design hand drawn geometric dynamic","名片設計||手繪風,卡通風,線條風":"business card design hand drawn cartoon line art","名片設計||手繪風,卡通風,復古風":"business card design hand drawn cartoon vintage retro","名片設計||手繪風,卡通風,動感風":"business card design hand drawn cartoon dynamic","名片設計||手繪風,線條風,復古風":"business card design hand drawn line art vintage retro","名片設計||手繪風,線條風,動感風":"business card design hand drawn line art dynamic","名片設計||手繪風,復古風,動感風":"business card design hand drawn vintage retro dynamic","名片設計||幾何風,卡通風,線條風":"business card design geometric cartoon line art","名片設計||幾何風,卡通風,復古風":"business card design geometric cartoon vintage retro","名片設計||幾何風,卡通風,動感風":"business card design geometric cartoon dynamic","名片設計||幾何風,線條風,復古風":"business card design geometric line art vintage retro","名片設計||幾何風,線條風,動感風":"business card design geometric line art dynamic","名片設計||幾何風,復古風,動感風":"business card design geometric vintage retro dynamic","名片設計||卡通風,線條風,復古風":"business card design cartoon line art vintage retro","名片設計||卡通風,線條風,動感風":"business card design cartoon line art dynamic","名片設計||卡通風,復古風,動感風":"business card design cartoon vintage retro dynamic","名片設計||線條風,復古風,動感風":"business card design line art vintage retro dynamic","插畫/漫畫||極簡風":"illustration minimalist","插畫/漫畫||手繪風":"illustration hand drawn","插畫/漫畫||幾何風":"illustration geometric","插畫/漫畫||卡通風":"illustration cartoon","插畫/漫畫||線條風":"illustration line art","插畫/漫畫||復古風":"illustration vintage retro","插畫/漫畫||動感風":"illustration dynamic","插畫/漫畫||極簡風,手繪風":"illustration minimalist hand drawn","插畫/漫畫||極簡風,幾何風":"illustration minimalist geometric","插畫/漫畫||極簡風,卡通風":"illustration minimalist cartoon","插畫/漫畫||極簡風,線條風":"illustration minimalist line art","插畫/漫畫||極簡風,復古風":"illustration minimalist vintage retro","插畫/漫畫||極簡風,動感風":"illustration minimalist dynamic","插畫/漫畫||手繪風,幾何風":"illustration hand drawn geometric","插畫/漫畫||手繪風,卡通風":"illustration hand drawn cartoon","插畫/漫畫||手繪風,線條風":"illustration hand drawn line art","插畫/漫畫||手繪風,復古風":"illustration hand drawn vintage retro","插畫/漫畫||手繪風,動感風":"illustration hand drawn dynamic","插畫/漫畫||幾何風,卡通風":"illustration geometric cartoon","插畫/漫畫||幾何風,線條風":"illustration geometric line art","插畫/漫畫||幾何風,復古風":"illustration geometric vintage retro","插畫/漫畫||幾何風,動感風":"illustration geometric dynamic","插畫/漫畫||卡通風,線條風":"illustration cartoon line art","插畫/漫畫||卡通風,復古風":"illustration cartoon vintage retro","插畫/漫畫||卡通風,動感風":"illustration cartoon dynamic","插畫/漫畫||線條風,復古風":"illustration line art vintage retro","插畫/漫畫||線條風,動感風":"illustration line art dynamic","插畫/漫畫||復古風,動感風":"illustration vintage retro dynamic","插畫/漫畫||極簡風,手繪風,幾何風":"illustration minimalist hand drawn geometric","插畫/漫畫||極簡風,手繪風,卡通風":"illustration minimalist hand drawn cartoon","插畫/漫畫||極簡風,手繪風,線條風":"illustration minimalist hand drawn line art","插畫/漫畫||極簡風,手繪風,復古風":"illustration minimalist hand drawn vintage retro","插畫/漫畫||極簡風,手繪風,動感風":"illustration minimalist hand drawn dynamic","插畫/漫畫||極簡風,幾何風,卡通風":"illustration minimalist geometric cartoon","插畫/漫畫||極簡風,幾何風,線條風":"illustration minimalist geometric line art","插畫/漫畫||極簡風,幾何風,復古風":"illustration minimalist geometric vintage retro","插畫/漫畫||極簡風,幾何風,動感風":"illustration minimalist geometric dynamic","插畫/漫畫||極簡風,卡通風,線條風":"illustration minimalist cartoon line art","插畫/漫畫||極簡風,卡通風,復古風":"illustration minimalist cartoon vintage retro","插畫/漫畫||極簡風,卡通風,動感風":"illustration minimalist cartoon dynamic","插畫/漫畫||極簡風,線條風,復古風":"illustration minimalist line art vintage retro","插畫/漫畫||極簡風,線條風,動感風":"illustration minimalist line art dynamic","插畫/漫畫||極簡風,復古風,動感風":"illustration minimalist vintage retro dynamic","插畫/漫畫||手繪風,幾何風,卡通風":"illustration hand drawn geometric cartoon","插畫/漫畫||手繪風,幾何風,線條風":"illustration hand drawn geometric line art","插畫/漫畫||手繪風,幾何風,復古風":"illustration hand drawn geometric vintage retro","插畫/漫畫||手繪風,幾何風,動感風":"illustration hand drawn geometric dynamic","插畫/漫畫||手繪風,卡通風,線條風":"illustration hand drawn cartoon line art","插畫/漫畫||手繪風,卡通風,復古風":"illustration hand drawn cartoon vintage retro","插畫/漫畫||手繪風,卡通風,動感風":"illustration hand drawn cartoon dynamic","插畫/漫畫||手繪風,線條風,復古風":"illustration hand drawn line art vintage retro","插畫/漫畫||手繪風,線條風,動感風":"illustration hand drawn line art dynamic","插畫/漫畫||手繪風,復古風,動感風":"illustration hand drawn vintage retro dynamic","插畫/漫畫||幾何風,卡通風,線條風":"illustration geometric cartoon line art","插畫/漫畫||幾何風,卡通風,復古風":"illustration geometric cartoon vintage retro","插畫/漫畫||幾何風,卡通風,動感風":"illustration geometric cartoon dynamic","插畫/漫畫||幾何風,線條風,復古風":"illustration geometric line art vintage retro","插畫/漫畫||幾何風,線條風,動感風":"illustration geometric line art dynamic","插畫/漫畫||幾何風,復古風,動感風":"illustration geometric vintage retro dynamic","插畫/漫畫||卡通風,線條風,復古風":"illustration cartoon line art vintage retro","插畫/漫畫||卡通風,線條風,動感風":"illustration cartoon line art dynamic","插畫/漫畫||卡通風,復古風,動感風":"illustration cartoon vintage retro dynamic","插畫/漫畫||線條風,復古風,動感風":"illustration line art vintage retro dynamic","簡報/PPT設計||極簡風":"presentation slide design minimalist","簡報/PPT設計||手繪風":"presentation slide design hand drawn","簡報/PPT設計||幾何風":"presentation slide design geometric","簡報/PPT設計||卡通風":"presentation slide design cartoon","簡報/PPT設計||線條風":"presentation slide design line art","簡報/PPT設計||復古風":"presentation slide design vintage retro","簡報/PPT設計||動感風":"presentation slide design dynamic","簡報/PPT設計||極簡風,手繪風":"presentation slide design minimalist hand drawn","簡報/PPT設計||極簡風,幾何風":"presentation slide design minimalist geometric","簡報/PPT設計||極簡風,卡通風":"presentation slide design minimalist cartoon","簡報/PPT設計||極簡風,線條風":"presentation slide design minimalist line art","簡報/PPT設計||極簡風,復古風":"presentation slide design minimalist vintage retro","簡報/PPT設計||極簡風,動感風":"presentation slide design minimalist dynamic","簡報/PPT設計||手繪風,幾何風":"presentation slide design hand drawn geometric","簡報/PPT設計||手繪風,卡通風":"presentation slide design hand drawn cartoon","簡報/PPT設計||手繪風,線條風":"presentation slide design hand drawn line art","簡報/PPT設計||手繪風,復古風":"presentation slide design hand drawn vintage retro","簡報/PPT設計||手繪風,動感風":"presentation slide design hand drawn dynamic","簡報/PPT設計||幾何風,卡通風":"presentation slide design geometric cartoon","簡報/PPT設計||幾何風,線條風":"presentation slide design geometric line art","簡報/PPT設計||幾何風,復古風":"presentation slide design geometric vintage retro","簡報/PPT設計||幾何風,動感風":"presentation slide design geometric dynamic","簡報/PPT設計||卡通風,線條風":"presentation slide design cartoon line art","簡報/PPT設計||卡通風,復古風":"presentation slide design cartoon vintage retro","簡報/PPT設計||卡通風,動感風":"presentation slide design cartoon dynamic","簡報/PPT設計||線條風,復古風":"presentation slide design line art vintage retro","簡報/PPT設計||線條風,動感風":"presentation slide design line art dynamic","簡報/PPT設計||復古風,動感風":"presentation slide design vintage retro dynamic","簡報/PPT設計||極簡風,手繪風,幾何風":"presentation slide design minimalist hand drawn geometric","簡報/PPT設計||極簡風,手繪風,卡通風":"presentation slide design minimalist hand drawn cartoon","簡報/PPT設計||極簡風,手繪風,線條風":"presentation slide design minimalist hand drawn line art","簡報/PPT設計||極簡風,手繪風,復古風":"presentation slide design minimalist hand drawn vintage retro","簡報/PPT設計||極簡風,手繪風,動感風":"presentation slide design minimalist hand drawn dynamic","簡報/PPT設計||極簡風,幾何風,卡通風":"presentation slide design minimalist geometric cartoon","簡報/PPT設計||極簡風,幾何風,線條風":"presentation slide design minimalist geometric line art","簡報/PPT設計||極簡風,幾何風,復古風":"presentation slide design minimalist geometric vintage retro","簡報/PPT設計||極簡風,幾何風,動感風":"presentation slide design minimalist geometric dynamic","簡報/PPT設計||極簡風,卡通風,線條風":"presentation slide design minimalist cartoon line art","簡報/PPT設計||極簡風,卡通風,復古風":"presentation slide design minimalist cartoon vintage retro","簡報/PPT設計||極簡風,卡通風,動感風":"presentation slide design minimalist cartoon dynamic","簡報/PPT設計||極簡風,線條風,復古風":"presentation slide design minimalist line art vintage retro","簡報/PPT設計||極簡風,線條風,動感風":"presentation slide design minimalist line art dynamic","簡報/PPT設計||極簡風,復古風,動感風":"presentation slide design minimalist vintage retro dynamic","簡報/PPT設計||手繪風,幾何風,卡通風":"presentation slide design hand drawn geometric cartoon","簡報/PPT設計||手繪風,幾何風,線條風":"presentation slide design hand drawn geometric line art","簡報/PPT設計||手繪風,幾何風,復古風":"presentation slide design hand drawn geometric vintage retro","簡報/PPT設計||手繪風,幾何風,動感風":"presentation slide design hand drawn geometric dynamic","簡報/PPT設計||手繪風,卡通風,線條風":"presentation slide design hand drawn cartoon line art","簡報/PPT設計||手繪風,卡通風,復古風":"presentation slide design hand drawn cartoon vintage retro","簡報/PPT設計||手繪風,卡通風,動感風":"presentation slide design hand drawn cartoon dynamic","簡報/PPT設計||手繪風,線條風,復古風":"presentation slide design hand drawn line art vintage retro","簡報/PPT設計||手繪風,線條風,動感風":"presentation slide design hand drawn line art dynamic","簡報/PPT設計||手繪風,復古風,動感風":"presentation slide design hand drawn vintage retro dynamic","簡報/PPT設計||幾何風,卡通風,線條風":"presentation slide design geometric cartoon line art","簡報/PPT設計||幾何風,卡通風,復古風":"presentation slide design geometric cartoon vintage retro","簡報/PPT設計||幾何風,卡通風,動感風":"presentation slide design geometric cartoon dynamic","簡報/PPT設計||幾何風,線條風,復古風":"presentation slide design geometric line art vintage retro","簡報/PPT設計||幾何風,線條風,動感風":"presentation slide design geometric line art dynamic","簡報/PPT設計||幾何風,復古風,動感風":"presentation slide design geometric vintage retro dynamic","簡報/PPT設計||卡通風,線條風,復古風":"presentation slide design cartoon line art vintage retro","簡報/PPT設計||卡通風,線條風,動感風":"presentation slide design cartoon line art dynamic","簡報/PPT設計||卡通風,復古風,動感風":"presentation slide design cartoon vintage retro dynamic","簡報/PPT設計||線條風,復古風,動感風":"presentation slide design line art vintage retro dynamic","書籍/型錄||極簡風":"book catalog design minimalist","書籍/型錄||手繪風":"book catalog design hand drawn","書籍/型錄||幾何風":"book catalog design geometric","書籍/型錄||卡通風":"book catalog design cartoon","書籍/型錄||線條風":"book catalog design line art","書籍/型錄||復古風":"book catalog design vintage retro","書籍/型錄||動感風":"book catalog design dynamic","書籍/型錄||極簡風,手繪風":"book catalog design minimalist hand drawn","書籍/型錄||極簡風,幾何風":"book catalog design minimalist geometric","書籍/型錄||極簡風,卡通風":"book catalog design minimalist cartoon","書籍/型錄||極簡風,線條風":"book catalog design minimalist line art","書籍/型錄||極簡風,復古風":"book catalog design minimalist vintage retro","書籍/型錄||極簡風,動感風":"book catalog design minimalist dynamic","書籍/型錄||手繪風,幾何風":"book catalog design hand drawn geometric","書籍/型錄||手繪風,卡通風":"book catalog design hand drawn cartoon","書籍/型錄||手繪風,線條風":"book catalog design hand drawn line art","書籍/型錄||手繪風,復古風":"book catalog design hand drawn vintage retro","書籍/型錄||手繪風,動感風":"book catalog design hand drawn dynamic","書籍/型錄||幾何風,卡通風":"book catalog design geometric cartoon","書籍/型錄||幾何風,線條風":"book catalog design geometric line art","書籍/型錄||幾何風,復古風":"book catalog design geometric vintage retro","書籍/型錄||幾何風,動感風":"book catalog design geometric dynamic","書籍/型錄||卡通風,線條風":"book catalog design cartoon line art","書籍/型錄||卡通風,復古風":"book catalog design cartoon vintage retro","書籍/型錄||卡通風,動感風":"book catalog design cartoon dynamic","書籍/型錄||線條風,復古風":"book catalog design line art vintage retro","書籍/型錄||線條風,動感風":"book catalog design line art dynamic","書籍/型錄||復古風,動感風":"book catalog design vintage retro dynamic","書籍/型錄||極簡風,手繪風,幾何風":"book catalog design minimalist hand drawn geometric","書籍/型錄||極簡風,手繪風,卡通風":"book catalog design minimalist hand drawn cartoon","書籍/型錄||極簡風,手繪風,線條風":"book catalog design minimalist hand drawn line art","書籍/型錄||極簡風,手繪風,復古風":"book catalog design minimalist hand drawn vintage retro","書籍/型錄||極簡風,手繪風,動感風":"book catalog design minimalist hand drawn dynamic","書籍/型錄||極簡風,幾何風,卡通風":"book catalog design minimalist geometric cartoon","書籍/型錄||極簡風,幾何風,線條風":"book catalog design minimalist geometric line art","書籍/型錄||極簡風,幾何風,復古風":"book catalog design minimalist geometric vintage retro","書籍/型錄||極簡風,幾何風,動感風":"book catalog design minimalist geometric dynamic","書籍/型錄||極簡風,卡通風,線條風":"book catalog design minimalist cartoon line art","書籍/型錄||極簡風,卡通風,復古風":"book catalog design minimalist cartoon vintage retro","書籍/型錄||極簡風,卡通風,動感風":"book catalog design minimalist cartoon dynamic","書籍/型錄||極簡風,線條風,復古風":"book catalog design minimalist line art vintage retro","書籍/型錄||極簡風,線條風,動感風":"book catalog design minimalist line art dynamic","書籍/型錄||極簡風,復古風,動感風":"book catalog design minimalist vintage retro dynamic","書籍/型錄||手繪風,幾何風,卡通風":"book catalog design hand drawn geometric cartoon","書籍/型錄||手繪風,幾何風,線條風":"book catalog design hand drawn geometric line art","書籍/型錄||手繪風,幾何風,復古風":"book catalog design hand drawn geometric vintage retro","書籍/型錄||手繪風,幾何風,動感風":"book catalog design hand drawn geometric dynamic","書籍/型錄||手繪風,卡通風,線條風":"book catalog design hand drawn cartoon line art","書籍/型錄||手繪風,卡通風,復古風":"book catalog design hand drawn cartoon vintage retro","書籍/型錄||手繪風,卡通風,動感風":"book catalog design hand drawn cartoon dynamic","書籍/型錄||手繪風,線條風,復古風":"book catalog design hand drawn line art vintage retro","書籍/型錄||手繪風,線條風,動感風":"book catalog design hand drawn line art dynamic","書籍/型錄||手繪風,復古風,動感風":"book catalog design hand drawn vintage retro dynamic","書籍/型錄||幾何風,卡通風,線條風":"book catalog design geometric cartoon line art","書籍/型錄||幾何風,卡通風,復古風":"book catalog design geometric cartoon vintage retro","書籍/型錄||幾何風,卡通風,動感風":"book catalog design geometric cartoon dynamic","書籍/型錄||幾何風,線條風,復古風":"book catalog design geometric line art vintage retro","書籍/型錄||幾何風,線條風,動感風":"book catalog design geometric line art dynamic","書籍/型錄||幾何風,復古風,動感風":"book catalog design geometric vintage retro dynamic","書籍/型錄||卡通風,線條風,復古風":"book catalog design cartoon line art vintage retro","書籍/型錄||卡通風,線條風,動感風":"book catalog design cartoon line art dynamic","書籍/型錄||卡通風,復古風,動感風":"book catalog design cartoon vintage retro dynamic","書籍/型錄||線條風,復古風,動感風":"book catalog design line art vintage retro dynamic","產品包裝設計||極簡風":"packaging design minimalist","產品包裝設計||手繪風":"packaging design hand drawn","產品包裝設計||幾何風":"packaging design geometric","產品包裝設計||卡通風":"packaging design cartoon","產品包裝設計||線條風":"packaging design line art","產品包裝設計||復古風":"packaging design vintage retro","產品包裝設計||動感風":"packaging design dynamic","產品包裝設計||極簡風,手繪風":"packaging design minimalist hand drawn","產品包裝設計||極簡風,幾何風":"packaging design minimalist geometric","產品包裝設計||極簡風,卡通風":"packaging design minimalist cartoon","產品包裝設計||極簡風,線條風":"packaging design minimalist line art","產品包裝設計||極簡風,復古風":"packaging design minimalist vintage retro","產品包裝設計||極簡風,動感風":"packaging design minimalist dynamic","產品包裝設計||手繪風,幾何風":"packaging design hand drawn geometric","產品包裝設計||手繪風,卡通風":"packaging design hand drawn cartoon","產品包裝設計||手繪風,線條風":"packaging design hand drawn line art","產品包裝設計||手繪風,復古風":"packaging design hand drawn vintage retro","產品包裝設計||手繪風,動感風":"packaging design hand drawn dynamic","產品包裝設計||幾何風,卡通風":"packaging design geometric cartoon","產品包裝設計||幾何風,線條風":"packaging design geometric line art","產品包裝設計||幾何風,復古風":"packaging design geometric vintage retro","產品包裝設計||幾何風,動感風":"packaging design geometric dynamic","產品包裝設計||卡通風,線條風":"packaging design cartoon line art","產品包裝設計||卡通風,復古風":"packaging design cartoon vintage retro","產品包裝設計||卡通風,動感風":"packaging design cartoon dynamic","產品包裝設計||線條風,復古風":"packaging design line art vintage retro","產品包裝設計||線條風,動感風":"packaging design line art dynamic","產品包裝設計||復古風,動感風":"packaging design vintage retro dynamic","產品包裝設計||極簡風,手繪風,幾何風":"packaging design minimalist hand drawn geometric","產品包裝設計||極簡風,手繪風,卡通風":"packaging design minimalist hand drawn cartoon","產品包裝設計||極簡風,手繪風,線條風":"packaging design minimalist hand drawn line art","產品包裝設計||極簡風,手繪風,復古風":"packaging design minimalist hand drawn vintage retro","產品包裝設計||極簡風,手繪風,動感風":"packaging design minimalist hand drawn dynamic","產品包裝設計||極簡風,幾何風,卡通風":"packaging design minimalist geometric cartoon","產品包裝設計||極簡風,幾何風,線條風":"packaging design minimalist geometric line art","產品包裝設計||極簡風,幾何風,復古風":"packaging design minimalist geometric vintage retro","產品包裝設計||極簡風,幾何風,動感風":"packaging design minimalist geometric dynamic","產品包裝設計||極簡風,卡通風,線條風":"packaging design minimalist cartoon line art","產品包裝設計||極簡風,卡通風,復古風":"packaging design minimalist cartoon vintage retro","產品包裝設計||極簡風,卡通風,動感風":"packaging design minimalist cartoon dynamic","產品包裝設計||極簡風,線條風,復古風":"packaging design minimalist line art vintage retro","產品包裝設計||極簡風,線條風,動感風":"packaging design minimalist line art dynamic","產品包裝設計||極簡風,復古風,動感風":"packaging design minimalist vintage retro dynamic","產品包裝設計||手繪風,幾何風,卡通風":"packaging design hand drawn geometric cartoon","產品包裝設計||手繪風,幾何風,線條風":"packaging design hand drawn geometric line art","產品包裝設計||手繪風,幾何風,復古風":"packaging design hand drawn geometric vintage retro","產品包裝設計||手繪風,幾何風,動感風":"packaging design hand drawn geometric dynamic","產品包裝設計||手繪風,卡通風,線條風":"packaging design hand drawn cartoon line art","產品包裝設計||手繪風,卡通風,復古風":"packaging design hand drawn cartoon vintage retro","產品包裝設計||手繪風,卡通風,動感風":"packaging design hand drawn cartoon dynamic","產品包裝設計||手繪風,線條風,復古風":"packaging design hand drawn line art vintage retro","產品包裝設計||手繪風,線條風,動感風":"packaging design hand drawn line art dynamic","產品包裝設計||手繪風,復古風,動感風":"packaging design hand drawn vintage retro dynamic","產品包裝設計||幾何風,卡通風,線條風":"packaging design geometric cartoon line art","產品包裝設計||幾何風,卡通風,復古風":"packaging design geometric cartoon vintage retro","產品包裝設計||幾何風,卡通風,動感風":"packaging design geometric cartoon dynamic","產品包裝設計||幾何風,線條風,復古風":"packaging design geometric line art vintage retro","產品包裝設計||幾何風,線條風,動感風":"packaging design geometric line art dynamic","產品包裝設計||幾何風,復古風,動感風":"packaging design geometric vintage retro dynamic","產品包裝設計||卡通風,線條風,復古風":"packaging design cartoon line art vintage retro","產品包裝設計||卡通風,線條風,動感風":"packaging design cartoon line art dynamic","產品包裝設計||卡通風,復古風,動感風":"packaging design cartoon vintage retro dynamic","產品包裝設計||線條風,復古風,動感風":"packaging design line art vintage retro dynamic","Banner/EDM/廣告圖||極簡風":"banner ad graphic design minimalist","Banner/EDM/廣告圖||手繪風":"banner ad graphic design hand drawn","Banner/EDM/廣告圖||幾何風":"banner ad graphic design geometric","Banner/EDM/廣告圖||卡通風":"banner ad graphic design cartoon","Banner/EDM/廣告圖||線條風":"banner ad graphic design line art","Banner/EDM/廣告圖||復古風":"banner ad graphic design vintage retro","Banner/EDM/廣告圖||動感風":"banner ad graphic design dynamic","Banner/EDM/廣告圖||極簡風,手繪風":"banner ad graphic design minimalist hand drawn","Banner/EDM/廣告圖||極簡風,幾何風":"banner ad graphic design minimalist geometric","Banner/EDM/廣告圖||極簡風,卡通風":"banner ad graphic design minimalist cartoon","Banner/EDM/廣告圖||極簡風,線條風":"banner ad graphic design minimalist line art","Banner/EDM/廣告圖||極簡風,復古風":"banner ad graphic design minimalist vintage retro","Banner/EDM/廣告圖||極簡風,動感風":"banner ad graphic design minimalist dynamic","Banner/EDM/廣告圖||手繪風,幾何風":"banner ad graphic design hand drawn geometric","Banner/EDM/廣告圖||手繪風,卡通風":"banner ad graphic design hand drawn cartoon","Banner/EDM/廣告圖||手繪風,線條風":"banner ad graphic design hand drawn line art","Banner/EDM/廣告圖||手繪風,復古風":"banner ad graphic design hand drawn vintage retro","Banner/EDM/廣告圖||手繪風,動感風":"banner ad graphic design hand drawn dynamic","Banner/EDM/廣告圖||幾何風,卡通風":"banner ad graphic design geometric cartoon","Banner/EDM/廣告圖||幾何風,線條風":"banner ad graphic design geometric line art","Banner/EDM/廣告圖||幾何風,復古風":"banner ad graphic design geometric vintage retro","Banner/EDM/廣告圖||幾何風,動感風":"banner ad graphic design geometric dynamic","Banner/EDM/廣告圖||卡通風,線條風":"banner ad graphic design cartoon line art","Banner/EDM/廣告圖||卡通風,復古風":"banner ad graphic design cartoon vintage retro","Banner/EDM/廣告圖||卡通風,動感風":"banner ad graphic design cartoon dynamic","Banner/EDM/廣告圖||線條風,復古風":"banner ad graphic design line art vintage retro","Banner/EDM/廣告圖||線條風,動感風":"banner ad graphic design line art dynamic","Banner/EDM/廣告圖||復古風,動感風":"banner ad graphic design vintage retro dynamic","Banner/EDM/廣告圖||極簡風,手繪風,幾何風":"banner ad graphic design minimalist hand drawn geometric","Banner/EDM/廣告圖||極簡風,手繪風,卡通風":"banner ad graphic design minimalist hand drawn cartoon","Banner/EDM/廣告圖||極簡風,手繪風,線條風":"banner ad graphic design minimalist hand drawn line art","Banner/EDM/廣告圖||極簡風,手繪風,復古風":"banner ad graphic design minimalist hand drawn vintage retro","Banner/EDM/廣告圖||極簡風,手繪風,動感風":"banner ad graphic design minimalist hand drawn dynamic","Banner/EDM/廣告圖||極簡風,幾何風,卡通風":"banner ad graphic design minimalist geometric cartoon","Banner/EDM/廣告圖||極簡風,幾何風,線條風":"banner ad graphic design minimalist geometric line art","Banner/EDM/廣告圖||極簡風,幾何風,復古風":"banner ad graphic design minimalist geometric vintage retro","Banner/EDM/廣告圖||極簡風,幾何風,動感風":"banner ad graphic design minimalist geometric dynamic","Banner/EDM/廣告圖||極簡風,卡通風,線條風":"banner ad graphic design minimalist cartoon line art","Banner/EDM/廣告圖||極簡風,卡通風,復古風":"banner ad graphic design minimalist cartoon vintage retro","Banner/EDM/廣告圖||極簡風,卡通風,動感風":"banner ad graphic design minimalist cartoon dynamic","Banner/EDM/廣告圖||極簡風,線條風,復古風":"banner ad graphic design minimalist line art vintage retro","Banner/EDM/廣告圖||極簡風,線條風,動感風":"banner ad graphic design minimalist line art dynamic","Banner/EDM/廣告圖||極簡風,復古風,動感風":"banner ad graphic design minimalist vintage retro dynamic","Banner/EDM/廣告圖||手繪風,幾何風,卡通風":"banner ad graphic design hand drawn geometric cartoon","Banner/EDM/廣告圖||手繪風,幾何風,線條風":"banner ad graphic design hand drawn geometric line art","Banner/EDM/廣告圖||手繪風,幾何風,復古風":"banner ad graphic design hand drawn geometric vintage retro","Banner/EDM/廣告圖||手繪風,幾何風,動感風":"banner ad graphic design hand drawn geometric dynamic","Banner/EDM/廣告圖||手繪風,卡通風,線條風":"banner ad graphic design hand drawn cartoon line art","Banner/EDM/廣告圖||手繪風,卡通風,復古風":"banner ad graphic design hand drawn cartoon vintage retro","Banner/EDM/廣告圖||手繪風,卡通風,動感風":"banner ad graphic design hand drawn cartoon dynamic","Banner/EDM/廣告圖||手繪風,線條風,復古風":"banner ad graphic design hand drawn line art vintage retro","Banner/EDM/廣告圖||手繪風,線條風,動感風":"banner ad graphic design hand drawn line art dynamic","Banner/EDM/廣告圖||手繪風,復古風,動感風":"banner ad graphic design hand drawn vintage retro dynamic","Banner/EDM/廣告圖||幾何風,卡通風,線條風":"banner ad graphic design geometric cartoon line art","Banner/EDM/廣告圖||幾何風,卡通風,復古風":"banner ad graphic design geometric cartoon vintage retro","Banner/EDM/廣告圖||幾何風,卡通風,動感風":"banner ad graphic design geometric cartoon dynamic","Banner/EDM/廣告圖||幾何風,線條風,復古風":"banner ad graphic design geometric line art vintage retro","Banner/EDM/廣告圖||幾何風,線條風,動感風":"banner ad graphic design geometric line art dynamic","Banner/EDM/廣告圖||幾何風,復古風,動感風":"banner ad graphic design geometric vintage retro dynamic","Banner/EDM/廣告圖||卡通風,線條風,復古風":"banner ad graphic design cartoon line art vintage retro","Banner/EDM/廣告圖||卡通風,線條風,動感風":"banner ad graphic design cartoon line art dynamic","Banner/EDM/廣告圖||卡通風,復古風,動感風":"banner ad graphic design cartoon vintage retro dynamic","Banner/EDM/廣告圖||線條風,復古風,動感風":"banner ad graphic design line art vintage retro dynamic"};
+
+// ---- keyword translation ----
+// 記錄使用者手動刪掉的關鍵字（用英文小寫當 key），刪掉後不會再復活
+window._kwRemoved = new Set();
+window._kwList = [];
+// 每個詞都存中英對照，方便同時顯示
+// 1) 載體：由「設計類型」決定，永遠排在最前面，是搜對品類的關鍵錨
+const TYPE_KW = {
+  'LOGO/商標設計':        {zh:'Logo設計',    en:'logo design'},
+  '品牌識別/VIS':         {zh:'品牌識別',    en:'visual identity design'},
+  '主視覺設計/KeyVisual': {zh:'主視覺',      en:'key visual design'},
+  '海報':                 {zh:'海報',        en:'poster design'},
+  '傳單':                 {zh:'傳單',        en:'flyer leaflet design'},
+  '菜單':                 {zh:'菜單',        en:'menu design'},
+  '名片設計':             {zh:'名片',        en:'business card design'},
+  '插畫/漫畫':            {zh:'插畫',        en:'illustration'},
+  '簡報/PPT設計':         {zh:'簡報版面',    en:'presentation slide design'},
+  '書籍/型錄':            {zh:'書籍型錄',    en:'book catalog design'},
+  '產品包裝設計':         {zh:'包裝',        en:'packaging design'},
+  'Banner/EDM/廣告圖':    {zh:'廣告主視覺',  en:'banner ad graphic design'}
+};
+// 2) 風格：由「風格複選」決定，排在載體之後
+const STYLE_KW = {
+  '極簡風':'minimalist','手繪風':'hand drawn','幾何風':'geometric','卡通風':'cartoon',
+  '線條風':'line art','復古風':'vintage retro','動感風':'dynamic','還不確定':''
+};
+const STYLE_ZH = {
+  '極簡風':'極簡','手繪風':'手繪','幾何風':'幾何','卡通風':'卡通',
+  '線條風':'線條','復古風':'復古','動感風':'動感','還不確定':''
+};
+// 3) 形容詞：由「一句話描述」裡的 chip 決定，排最後修飾
+const ADJ_KW = {
+  '簡約':'minimalist','乾淨':'clean','活潑':'playful','有趣':'fun','專業':'professional',
+  '溫暖':'warm','高級感':'luxury','沉穩':'calm','年輕':'youthful modern'
+};
+
+function refreshKeywords(){
+  const zhBox = document.getElementById('kwZh');
+  const enBox = document.getElementById('kwEn');
+
+  // 收集候選詞組：每個是 {zh, en}，順序＝載體→風格→形容詞
+  const cand = [];
+  const seen = new Set();
+  const add = (zh,en)=>{
+    if(!en) return;
+    const key = en.toLowerCase();
+    if(seen.has(key)) return;
+    seen.add(key);
+    cand.push({zh, en});
+  };
+
+  // 1) 載體（永遠第一）
+  const t = TYPE_KW[data.type];
+  if(t) add(t.zh, t.en);
+  // 2) 風格
+  data.style.forEach(s=>{ if(STYLE_KW[s]) add(STYLE_ZH[s], STYLE_KW[s]); });
+  // 3) 形容詞
+  Object.keys(ADJ_KW).forEach(k=>{ if(data.desc.includes(k)) add(k, ADJ_KW[k]); });
+
+  // === 查嵌入式審查表 ===
+  // 若「設計類型＋風格」在審查表裡有對應（756 筆，業主看不到），
+  // 就用表裡校正過的英文，取代骨架即時拼出來的英文。
+  // 形容詞（溫暖/高級感…）不在表內，永遠接在表的英文後面當修飾。
+  // 之後要用 AI 重產或手動修正關鍵字，只要改上面的 KW_TABLE 即可，這裡會自動採用。
+  const STYLE_ORDER = ['極簡風','手繪風','幾何風','卡通風','線條風','復古風','動感風'];
+  const chosenStyles = STYLE_ORDER.filter(s=>data.style.includes(s) && !window._kwRemoved.has(STYLE_KW[s].toLowerCase()));
+  window._kwTableEn = null;
+  if(data.type && chosenStyles.length){
+    const tableEn = KW_TABLE[data.type + '||' + chosenStyles.join(',')];
+    if(tableEn) window._kwTableEn = tableEn;
+  }
+
+  // 濾掉使用者手動刪除的
+  let list = cand.filter(c=>!window._kwRemoved.has(c.en.toLowerCase()));
+
+  // 形容詞英文（不在審查表內，接在最後當修飾）— 從描述文字取，避免與風格英文相撞
+  const adjEns = [];
+  Object.keys(ADJ_KW).forEach(k=>{
+    if(data.desc.includes(k) && !window._kwRemoved.has(ADJ_KW[k].toLowerCase())){
+      ADJ_KW[k].split(' ').forEach(w=>{ if(w && !adjEns.includes(w)) adjEns.push(w); });
+    }
+  });
+
+  if(window._kwTableEn){
+    // === 命中審查表：中文標籤＝載體＋全部選到的風格；英文＝校正版整串＋形容詞 ===
+    const zhTags = [];
+    if(t) zhTags.push({zh:t.zh, key:'__type__'});
+    chosenStyles.forEach(s=>{ if(!window._kwRemoved.has(STYLE_KW[s].toLowerCase())) zhTags.push({zh:STYLE_ZH[s], key:STYLE_KW[s].toLowerCase()}); });
+
+    zhBox.className = 'kw-zh';
+    zhBox.innerHTML = zhTags.map((tag,i)=>
+      tag.key==='__type__'
+        ? `<span class="zh zh-type">${tag.zh}</span>`
+        : `<span class="zh">${tag.zh}<span class="zx" data-k="${tag.key}">×</span></span>`).join('');
+
+    const finalEn = (window._kwTableEn + (adjEns.length? ' '+adjEns.join(' '):'')).trim();
+    enBox.innerHTML = `<span class="en-tag en-whole">${finalEn}</span>`;
+    window._kwString = finalEn;
+
+    // 中文叉叉：刪掉該風格（__type__ 不可刪）
+    zhBox.querySelectorAll('.zx').forEach(x=>{
+      x.addEventListener('click',ev=>{
+        ev.stopPropagation();
+        const k = x.dataset.k;
+        if(k==='__type__') return; // 載體不刪
+        window._kwRemoved.add(k);
+        refreshKeywords();
+      });
+    });
+    return;
+  }
+
+  // === 未命中審查表：維持骨架詞組（可逐一刪，最多三詞）===
+  list = list.slice(0,3);
+  window._kwList = list;
+
+  if(list.length===0){
+    zhBox.className = 'kw-zh empty-hint';
+    zhBox.textContent = '先選設計類型與風格⋯';
+    enBox.innerHTML = '<span style="color:var(--ink-faint)">—</span>';
+    window._kwString = '';
+    return;
+  }
+
+  zhBox.className = 'kw-zh';
+  zhBox.innerHTML = list.map((c,i)=>
+    `<span class="zh">${c.zh}<span class="zx" data-i="${i}">×</span></span>`).join('');
+  enBox.innerHTML = list.map((c,i)=>
+    `<span class="en-tag">${c.en}<span class="ex" data-i="${i}">×</span></span>`).join('');
+  window._kwString = list.map(c=>c.en).join(' ');
+
+  // 綁定刪除（中英任一個叉叉都刪掉同一個詞組）
+  const bindDel = sel=>{
+    zhBox.parentElement.querySelectorAll(sel).forEach(x=>{
+      x.addEventListener('click',ev=>{
+        ev.stopPropagation();
+        const item = list[+x.dataset.i];
+        if(item){ window._kwRemoved.add(item.en.toLowerCase()); refreshKeywords(); }
+      });
+    });
+  };
+  bindDel('.zx');
+  bindDel('.ex');
+}
+
+// ---- pinterest button ----
+document.getElementById('btnPin').addEventListener('click',()=>{
+  const kw = window._kwString || data.desc || data.style.join(' ');
+  if(kw){
+    navigator.clipboard && navigator.clipboard.writeText(kw).catch(()=>{});
+    const tag = document.getElementById('copiedTag');
+    tag.classList.add('show');
+    setTimeout(()=>tag.classList.remove('show'),2500);
+  }
+  const url = 'https://www.pinterest.com/search/pins/?q='+encodeURIComponent(kw);
+  window.open(url,'_blank');
+});
+
+// ---- refs paste ----
+const refInput = document.getElementById('refInput');
+const refList = document.getElementById('refList');
+const refCount = document.getElementById('refCount');
+function addRef(){
+  let url = refInput.value.trim();
+  if(!url) return;
+  if(!/^https?:\/\//.test(url)) url = 'https://'+url;
+  data.refs.push(url);
+  renderRefs();
+  refInput.value='';
+  refInput.focus();
+}
+document.getElementById('refAdd').addEventListener('click',addRef);
+refInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addRef();}});
+function renderRefs(){
+  refList.innerHTML = data.refs.map((u,i)=>`
+    <div class="ref-item">
+      <div class="ref-thumb">🖼</div>
+      <div class="ref-url">${u}</div>
+      <span class="ref-del" data-i="${i}">×</span>
+    </div>`).join('');
+  refList.querySelectorAll('.ref-del').forEach(d=>{
+    d.addEventListener('click',()=>{data.refs.splice(+d.dataset.i,1);renderRefs();});
+  });
+  const n = data.refs.length;
+  refCount.textContent = n===0 ? '建議挑 2–3 張就夠了（可略過）'
+    : n<=3 ? `已加入 ${n} 張，很棒 👍`
+    : `已加入 ${n} 張，挑重點就好，太多反而失焦`;
+}
+
+// ---- note chips ----
+const noteEl = document.getElementById('note');
+document.getElementById('noteChips').addEventListener('click',e=>{
+  const chip = e.target.closest('.chip'); if(!chip) return;
+  chip.classList.toggle('sel');
+  const parts = [...document.querySelectorAll('#noteChips .chip.sel')].map(c=>c.dataset.t);
+  const manual = noteEl.dataset.manual||'';
+  noteEl.value = (parts.join('') + (manual?(' '+manual):'')).trim();
+  data.note = noteEl.value;
+});
+noteEl.addEventListener('input',()=>{
+  // remember manual portion loosely
+  data.note = noteEl.value;
+});
+
+// ---- region / budget ----
+document.getElementById('region').addEventListener('change',e=>{
+  data.region = e.target.value;
+  e.target.classList.remove('empty');
+  validate();
+});
+
+// ---- extra checks ----
+document.querySelectorAll('.echk').forEach(c=>{
+  c.addEventListener('click',()=>{
+    c.classList.toggle('on');
+    data[c.dataset.flag] = c.classList.contains('on');
+  });
+});
+
+// ---- validation per step ----
+function validate(){
+  let ok = true;
+  if(cur===0) ok = !!data.type;
+  if(cur===1) ok = !!data.industry;
+  if(cur===4) ok = !!data.timing && data.timing!=='__custom__';
+  if(cur===5) ok = !!data.region && !!data.budget;
+  btnNext.disabled = !ok;
+}
+
+// ---- navigation ----
+function show(n){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.querySelector(`.step[data-step="${n}"]`).classList.add('active');
+  cur = n;
+  paintProg();
+  screen.scrollTop = 0;
+  btnBack.style.display = n>0 && n<6 ? 'block' : 'none';
+  if(n===6){ document.getElementById('nav').style.display='none'; buildSummary(); }
+  else { document.getElementById('nav').style.display='flex'; }
+  if(n===3){ refreshKeywords(); }
+  btnNext.textContent = n===5 ? '完成，產生需求單' : '下一步';
+  validate();
+}
+btnNext.addEventListener('click',()=>{ if(!btnNext.disabled && cur<6) show(cur+1); });
+btnBack.addEventListener('click',()=>{ if(cur>0) show(cur-1); });
+
+// ---- build summary card ----
+function buildSummary(){
+  document.getElementById('sType').textContent = data.type || '—';
+  const urg = document.getElementById('sUrg');
+  if(data.timing==='越快越好'||data.timing==='一週內'){
+    urg.style.display='inline-block'; urg.textContent='急件 · '+data.timing;
+  } else urg.style.display='none';
+
+  const rows = [];
+  if(data.industry) rows.push(['行業', esc(data.industry)]);
+  if(data.usage.length) rows.push(['用途', pills(data.usage)]);
+  if(data.style.length || data.desc){
+    let v = data.style.length?pills(data.style):'';
+    if(data.desc) v += `<div class="bnote" style="margin-top:8px">「${esc(data.desc)}」</div>`;
+    rows.push(['風格', v]);
+  }
+  if(data.refs.length){
+    let v = '<div class="brefs">'+data.refs.map(()=>'<div class="bref">🖼</div>').join('')+'</div>';
+    v += `<div class="bnote" style="margin-top:6px">${data.refs.length} 張 Pinterest 參考圖（見下方連結）</div>`;
+    rows.push(['參考圖', v]);
+  }
+  if(data.timing && !(data.timing==='越快越好'||data.timing==='一週內')) rows.push(['時程', esc(data.timing)]);
+  if(data.budget) rows.push(['預算', `<span class="bbudget">NT$ ${esc(data.budget)}</span>`]);
+  if(data.region) rows.push(['地區', esc(data.region)]);
+  const extras = [];
+  if(data.invoice) extras.push('需開發票');
+  if(data.longterm) extras.push('長期合作');
+  let noteText = data.note||'';
+  if(extras.length) noteText += (noteText?'　':'')+extras.join('、');
+  if(noteText) rows.push(['補充', `<div class="bnote">${esc(noteText)}</div>`]);
+
+  document.getElementById('sBody').innerHTML = rows.map(r=>
+    `<div class="brow"><div class="k">${r[0]}</div><div class="v">${r[1]}</div></div>`).join('');
+}
+function pills(arr){return '<div class="bpills">'+arr.map(a=>`<span class="bpill">${esc(a)}</span>`).join('')+'</div>';}
+function esc(s){return String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+
+// ---- copy as text ----
+function buildText(){
+  let t = '【平面設計需求單】\n';
+  t += '━━━━━━━━━━━━━\n';
+  t += `◆ 設計類型：${data.type}\n`;
+  if(data.timing) t += `◆ 時程：${data.timing}${(data.timing==='越快越好'||data.timing==='一週內')?'（急件）':''}\n`;
+  if(data.industry) t += `◆ 行業：${data.industry}\n`;
+  if(data.usage.length) t += `◆ 用途：${data.usage.join('、')}\n`;
+  if(data.style.length) t += `◆ 風格：${data.style.join('、')}\n`;
+  if(data.desc) t += `◆ 想要的感覺：${data.desc}\n`;
+  if(data.budget) t += `◆ 預算：NT$ ${data.budget}\n`;
+  if(data.region) t += `◆ 服務地區：${data.region}\n`;
+  const extras=[];if(data.invoice)extras.push('需開發票');if(data.longterm)extras.push('長期合作');
+  if(data.note||extras.length) t += `◆ 補充：${data.note}${extras.length?(' ['+extras.join('、')+']'):''}\n`;
+  if(data.refs.length){
+    t += `\n◆ 參考圖（${data.refs.length}）：\n`;
+    data.refs.forEach((u,i)=>t+=`  ${i+1}. ${u}\n`);
+  }
+  t += '━━━━━━━━━━━━━';
+  return t;
+}
+const btnCopy = document.getElementById('btnCopy');
+btnCopy.addEventListener('click',()=>{
+  const txt = buildText();
+  const done=()=>{
+    btnCopy.classList.add('ok');
+    btnCopy.textContent='✓ 已複製，去傳給設計師吧';
+    setTimeout(()=>{btnCopy.classList.remove('ok');btnCopy.textContent='📋 複製需求內容';},2600);
+  };
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(done).catch(()=>fallback(txt,done));}
+  else fallback(txt,done);
+});
+function fallback(txt,cb){
+  const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
+  ta.select();try{document.execCommand('copy');cb();}catch(e){}document.body.removeChild(ta);
+}
+
+document.getElementById('btnRestart').addEventListener('click',()=>{location.reload();});
+
+// init
+paintProg();
+validate();
+</script>
+</body>
+</html>
